@@ -300,7 +300,8 @@ class Handler(SimpleHTTPRequestHandler):
                         '/aurum-base.css', '/coleccion.js', '/idioma.js', '/club.css',
                         '/invitaciones.js', '/consultas-panel.js', '/invitaciones.css',
                         '/privacidad.html', '/terminos.html', '/legal.css', '/cliente.js', '/jsqr.js',
-                        '/opiniones-panel.js', '/wallet-demo.js', '/modo-real.js', '/acceso-panel.js', '/fuentes.css') or (
+                        '/opiniones-panel.js', '/wallet-demo.js', '/modo-real.js', '/acceso-panel.js', '/fuentes.css',
+                        '/santevani.css', '/atras.js') or (
                             path.startswith('/assets/') and
                             path != '/assets/foto-carrito-eventos.jpg' and
                             ((ROOT / path.lstrip('/')).resolve().parent == ROOT / 'assets' or
@@ -328,7 +329,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(200, {'stripe': STRIPE_ENABLED, 'recorrido': SHOP, 'pago': 'square' if PRODUCTION else 'simulado',
                                     'acceso': 'contrasena' if PRODUCTION else ('enlace' if OWNER_PROTECTED else 'demo'),
                                     'propietario': OWNER_PROTECTED, 'precios': stripe_piloto.PRICES,
-                                    'wallet': {'apple': WALLET is not None, 'google': GOOGLE is not None}})
+                                    'wallet': {'apple': WALLET is not None, 'google': GOOGLE is not None},
+                                    'sms': avisos.provider_configured() or not PRODUCTION})
         if SHOP and path == '/api/experiencia/catalogo':
             return self.reply(200, experiencia_pedidos.CATALOG)
         if SHOP and path == '/api/experiencia/horarios':
@@ -750,7 +752,7 @@ class Handler(SimpleHTTPRequestHandler):
                     raise InputError(str(exc)) from exc
                 except LookupError as exc:
                     return self.reply(409, {'mensaje': str(exc), 'horario': True})
-                consent = buyer['avisos_sms']
+                consent = buyer['avisos_sms'] and (avisos.provider_configured() or not PRODUCTION)
                 conn.execute('INSERT INTO orders(request_id,token,bebida,cantidad,created_at,items_json,total_amount,'
                              'customer_name,customer_phone,customer_language,sms_consent,sms_consent_at,sms_consent_version,'
                              'pickup_kind,pickup_at,pickup_end,pickup_slot)'

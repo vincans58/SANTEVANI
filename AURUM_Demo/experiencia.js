@@ -83,6 +83,10 @@
     document.querySelector('input[name=recogida][value=pronto]').disabled = !soonest;
     if (!soonest && firstFree) pickHour.checked = true;
     toggleSlot();
+    // Fuera de horario: se avisa antes de confirmar y se dice para cuándo quedaría el pedido.
+    const closedNote = $('pickup-closed');
+    closedNote.hidden = schedule.abierto !== false || !soonest;
+    if (!closedNote.hidden) closedNote.textContent = `${t('Ahora estamos cerrados. Tu pedido quedaría para')} ${dayLabel(soonest.estimado).toLowerCase()}, ${t('hacia las')} ${clock(soonest.estimado)}`.replace(/\.?$/, '.');
     error.hidden = Boolean(soonest || firstFree);
     if (!soonest && !firstFree) error.textContent = t('Por ahora no hay horarios disponibles.');
   }
@@ -150,8 +154,18 @@
     fillProfile();
     const quantity = lines.reduce((sum, line) => sum + line.cantidad, 0);
     if (!schedule || scheduleFor !== quantity) loadSchedule(quantity);
-    $('review-total').textContent = money.format(items.reduce((sum,item)=>sum+item.precio*item.cantidad,0)/100);
+    reviewTotal = items.reduce((sum,item)=>sum+item.precio*item.cantidad,0);
+    $('review-total').textContent = money.format(reviewTotal/100);
+    confirmLabel();
   }
+  let reviewTotal = 0;
+  function confirmLabel() {
+    // El botón lleva el total, igual que el de añadir.
+    const base = window.AURUM_LIVE ? 'Ir al pago seguro' : 'Confirmar y simular pago';
+    $('customer-confirm').textContent = reviewTotal ? `${t(base)} · ${money.format(reviewTotal/100)}` : t(base);
+  }
+  addEventListener('aurum:live', confirmLabel);
+  addEventListener('aurum:language', confirmLabel);
   function showFeedback(order, closed) {
     const box = $('customer-feedback');
     box.hidden = !closed || !order.customer_name;
@@ -301,7 +315,7 @@
     const arrivalCopy = order.arrived_at == null ? 'Tócalo al llegar al punto de recogida y avisamos al mostrador.'
       : ready ? 'Avisamos al mostrador que llegaste. Ya vamos con tu pedido.'
       : 'Avisamos al mostrador que llegaste. Te lo entregamos en cuanto esté listo.';
-    if ($('customer-arrival-copy').textContent !== t(arrivalCopy)) $('customer-arrival-copy').textContent = arrivalCopy;
+    if ($('customer-arrived').dataset.confirm !== 'true' && $('customer-arrival-copy').textContent !== t(arrivalCopy)) $('customer-arrival-copy').textContent = arrivalCopy;
     for (const item of $('customer-progress').children) {
       const number = Number(item.dataset.step);
       if (number === step) item.setAttribute('aria-current','step'); else item.removeAttribute('aria-current');
@@ -344,6 +358,9 @@
         return;
       }
       receipt(result);
+      const order = result.pedido;
+      if (order.ready_at != null && order.delivered_at == null && !order.refund_blocks_pickup && !order.cancelled_at)
+        await playSeal(key, order.customer_name, 'listo');
     } catch (failure) {
       $('customer-sync').dataset.offline = 'true';
       $('customer-sync').textContent = 'Sin conexión. Conservamos tu pedido y volveremos a consultar.';
@@ -387,14 +404,21 @@
     } catch (failure) { error(failure.message, Boolean(failure.preview)); }
     finally { $('customer-loading').hidden = true; scrollTo(0,0); }
   }
-  async function playSeal(key, name) {
-    const seen='aurum.order.seal.'+key;
-    try { if(sessionStorage.getItem(seen)) return; } catch {}
+  async function playSeal(key, name, kind = 'confirmado') {
+    // Dos momentos con sello de lacre: al confirmar el pedido y cuando está listo para recoger.
+    const ready = kind === 'listo';
+    const seen = (ready ? 'aurum.order.ready.' : 'aurum.order.seal.') + key;
+    const store = ready ? localStorage : sessionStorage;
+    try { if(store.getItem(seen)) return; } catch {}
     const first = Cliente.firstName(name);
-    if (first) {
+    if (ready) {
+      setNamed($('seal-title'), first ? ['Tu ritual te espera,', ' ', {name: first}, '.'] : ['Tu ritual te espera.']);
+      $('seal-sub').textContent = t('Ya puedes recogerlo. Muestra tu QR al llegar.');
+    } else if (first) {
       setNamed($('seal-title'), ['Tu ritual,', ' ', {name: first}, '.']);
       $('seal-sub').textContent = 'Pedido confirmado. El siguiente momento ya es tuyo.';
     }
+    $('customer-seal').querySelector('form button').textContent = t(ready ? 'Ver mi código' : 'Ver mi pedido');
     presentingSeal=true;
     const seal=$('customer-seal');
     seal.dataset.phase='pressing';
@@ -409,7 +433,7 @@
         seal.addEventListener('close',()=>{clearTimeout(timer);resolve();},{once:true});
         seal.showModal();
         if(reduced)impression();
-        try { sessionStorage.setItem(seen,'1'); } catch {}
+        try { store.setItem(seen,'1'); } catch {}
         const timer=setTimeout(()=>seal.close(),reduced?1200:3650);
       });
     } finally { presentingSeal=false; }
@@ -492,8 +516,24 @@
     catch (failure) { $('customer-cancel-note').textContent = failure.message; }
     finally { $('customer-cancel-btn').disabled = false; }
   });
+  let arrivalTimer = null;
+  function resetArrival() {
+    const button = $('customer-arrived');
+    if (button.dataset.confirm !== 'true') return;
+    button.dataset.confirm = ''; button.textContent = t('Estoy aquí');
+    $('customer-arrival-copy').textContent = t('Tócalo al llegar al punto de recogida y avisamos al mostrador.');
+  }
   $('customer-arrived').addEventListener('click',async()=>{
     if (!activeKey) return;
+    const button = $('customer-arrived');
+    if (button.dataset.confirm !== 'true') {
+      // Primer toque: se confirma antes de avisar al mostrador, para que nadie avise por error.
+      button.dataset.confirm = 'true'; button.textContent = t('Sí, ya estoy aquí');
+      $('customer-arrival-copy').textContent = t('¿Ya estás en el punto de recogida? Toca de nuevo para avisar al mostrador.');
+      clearTimeout(arrivalTimer); arrivalTimer = setTimeout(resetArrival, 6000);
+      return;
+    }
+    clearTimeout(arrivalTimer); button.dataset.confirm = ''; button.textContent = t('Estoy aquí');
     $('customer-arrived').disabled = true;
     try { receipt(await request('llegue',{clave:activeKey})); }
     catch (failure) { $('customer-arrival-copy').textContent = failure.message; }

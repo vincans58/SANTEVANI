@@ -1,0 +1,62 @@
+/* Santevani · ajustes de experiencia aprobados el 15 y 16 de noviembre de 2026. */
+
+/* 1. Ficha de la bebida: «Añadir al pedido» siempre visible, sin tener que bajar. */
+.aurum-product-stage .aps-action{position:sticky;bottom:max(14px,env(safe-area-inset-bottom));z-index:3;box-shadow:0 14px 30px rgba(20,12,14,.28);}
+
+/* 2. Barra inferior: tus bebidas o el pedido en curso, siempre a un toque. */
+#v11-dock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 14px max(12px,env(safe-area-inset-bottom));pointer-events:none;
+  transform:translateY(120%);transition:transform .28s cubic-bezier(.2,.8,.2,1);}
+#v11-dock[data-show="true"]{transform:none;}
+body.lock #v11-dock,body:has(dialog[open]) #v11-dock{display:none;}
+.v11-dock-item{pointer-events:auto;display:flex;align-items:center;gap:14px;width:min(100%,520px);min-height:56px;padding:9px 12px 9px 18px;border:1px solid #7a3a47;border-radius:6px;
+  background:#622b36;color:#fff8eb;text-decoration:none;text-align:left;font:500 14px/1.25 var(--font-text);cursor:pointer;box-shadow:0 14px 34px rgba(20,12,14,.42);}
+.v11-dock-item[hidden]{display:none;}
+.v11-dock-item[data-kind="order"]{background:#1b342d;border-color:#35554b;}
+.v11-dock-item[data-kind="order"][data-state="Listo"]{border-color:#d4ba94;box-shadow:0 0 0 1px #d4ba94,0 14px 34px rgba(20,12,14,.42);}
+.v11-dock-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.v11-dock-main b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.v11-dock-main small{font:500 12px/1.2 var(--font-text);color:#e3d3c0;font-variant-numeric:tabular-nums;}
+.v11-dock-go{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:4px;background:#f2eee6;color:#3a1c24;font:600 13px/1 var(--font-text);white-space:nowrap;}
+.v11-dock-item[data-kind="order"] .v11-dock-go{color:#1b342d;}
+.v11-dock-item:focus-visible{outline:2px solid #d4ba94;outline-offset:3px;}
+body.v11-dock-on .footer{padding-bottom:104px;}
+@media (prefers-reduced-motion:reduce){#v11-dock{transition:none;}}
+
+/* 3. Quien vuelve: número de su siguiente ritual. */
+.returning-count{margin:0 0 6px;font:600 10px/1.2 var(--font-text);letter-spacing:.22em;text-transform:uppercase;color:#a8865a;}
+
+/* 4. Revisión del pedido como una sola tarjeta: membrete, línea de corte y borde festoneado. */
+.customer-ticket{position:relative;display:block;max-width:620px;margin-inline:0;background:#fbf8f2;border:1px solid #e3d8c6;border-bottom:0;
+  box-shadow:0 22px 48px rgba(46,29,20,.12);padding:0 0 26px;}
+.customer-ticket::before{content:'SANTEVANI';display:block;padding:26px 28px 18px;text-align:center;font:500 24px/1 var(--font-display);letter-spacing:.32em;color:#622b36;
+  border-bottom:1px solid #eadfcd;}
+.customer-ticket::after{content:'';position:absolute;left:-1px;right:-1px;bottom:-12px;height:12px;
+  background:radial-gradient(circle at 10px 0,#fbf8f2 9px,transparent 9.5px) 0 0/20px 12px repeat-x;filter:drop-shadow(0 1px 0 #e3d8c6);}
+.customer-ticket>.customer-paper,.customer-ticket>.customer-summary{background:transparent;border:0;box-shadow:none;margin:0;padding:22px 28px 0;max-width:none;}
+.customer-ticket>.customer-summary{position:relative;margin-top:22px;padding-top:30px;border-top:1px dashed #cdbfa7;}
+.customer-ticket>.customer-summary::before,.customer-ticket>.customer-summary::after{content:'';position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--cream,#f2eee6);border:1px solid #e3d8c6;}
+.customer-ticket>.customer-summary::before{left:-11px;clip-path:inset(0 0 0 50%);}
+.customer-ticket>.customer-summary::after{right:-11px;clip-path:inset(0 50% 0 0);}
+.customer-ticket .customer-section-title h2{font:600 10px/1.2 var(--font-text);letter-spacing:.22em;text-transform:uppercase;color:#8a6f52;}
+.customer-ticket .customer-item{grid-template-columns:76px minmax(0,1fr) auto;gap:16px;}
+.customer-ticket .customer-item img{width:76px;height:88px;object-fit:cover;}
+.customer-ticket .customer-item h3{font-family:var(--font-display);font-size:27px;font-weight:500;line-height:1.05;color:#2b1d17;}
+@media (max-width:640px){.customer-ticket .customer-item{grid-template-columns:64px minmax(0,1fr) auto;gap:12px;}.customer-ticket .customer-item img{width:64px;height:76px;}.customer-ticket .customer-item h3{font-size:24px;}}
+.customer-ticket .customer-summary>.customer-eyebrow,.customer-ticket #pickup-title{display:none;}
+.customer-ticket legend,.customer-ticket .customer-details-label{font:500 24px/1.1 var(--font-display);color:#2b1d17;margin-bottom:12px;text-transform:none;letter-spacing:0;}
+.customer-ticket .customer-details label[for]{font:600 10px/1.2 var(--font-text);letter-spacing:.18em;text-transform:uppercase;color:#8a6f52;}
+.customer-ticket .customer-details input[type="tel"],.customer-ticket .customer-details input[name="nombre"]{border:0;border-bottom:1px solid #b9a88f;border-radius:0;background:transparent;padding:8px 2px;font-size:19px;}
+.customer-ticket #customer-name{font-family:var(--font-display);font-style:italic;font-size:24px;color:#622b36;}
+.customer-ticket .customer-details input:focus{outline:none;border-bottom-color:#622b36;box-shadow:0 1px 0 #622b36;}
+/* La franja elegida la marca el sello de lacre. */
+.customer-ticket .pickup-option{position:relative;}
+.customer-ticket .pickup-option input:checked+span::after{content:'';position:absolute;right:12px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#9b4253 0 18%,#7a2e3d 45%,#5a1f2b 72%,#4a1823 100%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.08),0 2px 5px rgba(40,10,16,.35);}
+.customer-ticket .pickup-option input:checked+span::before{content:'S';position:absolute;right:12px;top:50%;width:34px;margin-top:-10px;z-index:1;text-align:center;
+  font:500 17px/1 var(--font-display);color:#e9cdb4;}
+.customer-ticket .pickup-option span{padding-right:58px;}
+@media (min-width:641px){.customer-ticket #customer-confirm{width:100%;}}
+
+/* 5. Fuera de horario: aviso antes de confirmar. */
+.pickup-closed{margin:0 0 12px;padding:10px 12px;border-left:2px solid #622b36;background:#f3e8e2;color:#4a2a2f;font:500 13px/1.45 var(--font-text);}
+@media (max-width:640px){.customer-ticket::before{font-size:20px;letter-spacing:.26em;}.customer-ticket>.customer-paper,.customer-ticket>.customer-summary{padding-inline:18px;}}

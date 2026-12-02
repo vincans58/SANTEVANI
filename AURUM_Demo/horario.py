@@ -76,7 +76,10 @@ def options(conn, quantity, now_ms):
         if soonest is None and fits:
             estimate = max(earliest, start)
             soonest = {'estimado': _ms(estimate), 'franja': key}
-    return {'zona': 'America/Los_Angeles', 'franja_minutos': SLOT_MINUTES, 'pronto': soonest, 'franjas': slots}
+    now = _local(now_ms)
+    hours = HOURS.get(now.weekday())
+    open_now = bool(hours) and hours[0] <= now.time() < hours[1]
+    return {'zona': 'America/Los_Angeles', 'franja_minutos': SLOT_MINUTES, 'pronto': soonest, 'franjas': slots, 'abierto': open_now}
 
 
 def choose(conn, data, quantity, now_ms):

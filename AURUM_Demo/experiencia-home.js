@@ -83,6 +83,11 @@
       if (banner.hidden) return;
       const name = document.createElement('span'); name.dataset.noTranslate = ''; name.textContent = Cliente.firstName(ritual.nombre);
       $('returning-greeting').replaceChildren(document.createTextNode('Hola de nuevo,'), document.createTextNode(' '), name, document.createTextNode('.'));
+      // Su siguiente ritual lleva número, como las bebidas de la colección.
+      let count = $('returning-count');
+      if (!count) { count = document.createElement('p'); count.className = 'returning-count'; count.id = 'returning-count'; $('returning-greeting').before(count); }
+      const next = (Cliente.rituals?.() || 0) + 1;
+      count.textContent = `${t('Ritual nº')} ${String(next).padStart(2, '0')}`;
       // El pase de ejemplo del Club toma el nombre y el último ritual de quien vuelve.
       const passName = document.querySelector('.club-pass-name'), passFirst = document.querySelector('.club-pass-first');
       if (passName) passName.textContent = ritual.nombre;
@@ -129,11 +134,73 @@
     addEventListener('aurum:sku-changed', update);
     returning();
     askFeedback();
+    dock();
     new MutationObserver(update).observe($('bag-list'), {childList:true});
     new MutationObserver(update).observe($('detailname'), {childList:true});
     addEventListener('aurum:selection-updated', update);
     addEventListener('storage', update);
     update();
+  }
+  const t = value => window.AurumI18n?.t(value) || value;
+  // Barra inferior: tus bebidas o el pedido en curso, siempre a un toque.
+  let dockOrder = null, dockTimer = null;
+  function dock() {
+    let bar = $('v11-dock');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'v11-dock'; bar.dataset.show = 'false';
+      bar.innerHTML = '<button type="button" class="v11-dock-item" data-kind="bag" hidden><span class="v11-dock-main"><b></b><small></small></span><span class="v11-dock-go"></span></button>'
+        + '<a class="v11-dock-item" data-kind="order" hidden><span class="v11-dock-main"><b></b><small></small></span><span class="v11-dock-go"></span></a>';
+      document.body.append(bar);
+      bar.querySelector('[data-kind="bag"]').addEventListener('click', () => $('openbag')?.click());
+      addEventListener('storage', paintDock); addEventListener('aurum:selection-updated', paintDock); addEventListener('aurum:language', paintDock);
+      new MutationObserver(paintDock).observe($('bag-list'), {childList: true, subtree: true, characterData: true});
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) loadOrder(); });
+    }
+    loadOrder();
+  }
+  async function loadOrder() {
+    clearTimeout(dockTimer);
+    let key = null;
+    try { key = localStorage.getItem('aurum.customer.last.v1'); } catch {}
+    dockOrder = null;
+    if (key) {
+      try {
+        const response = await fetch('/api/experiencia/estado', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({clave: key})});
+        if (response.ok) {
+          const order = (await response.json()).pedido;
+          const finished = order.delivered_at != null || order.cancelled_at || order.refund_blocks_pickup || order.vencido
+            || ['expirado', 'reembolsado'].includes(order.payment_state);
+          if (!finished) dockOrder = {...order, clave: key};
+        }
+      } catch {}
+    }
+    paintDock();
+    if (dockOrder && !document.hidden) dockTimer = setTimeout(loadOrder, 15000);
+  }
+  function paintDock() {
+    const bar = $('v11-dock'); if (!bar) return;
+    const bag = bar.querySelector('[data-kind="bag"]'), order = bar.querySelector('[data-kind="order"]');
+    let cart = {};
+    try { cart = JSON.parse(localStorage.getItem('aurum.customer.cart.v1') || '{}') || {}; } catch {}
+    const drinks = Object.values(cart).reduce((sum, qty) => sum + (Number(qty) || 0), 0);
+    bag.hidden = !drinks;
+    if (drinks) {
+      bag.querySelector('b').textContent = t('Tus bebidas');
+      bag.querySelector('small').textContent = drinks === 1 ? t('1 bebida elegida') : `${drinks} ${t('bebidas elegidas')}`;
+      bag.querySelector('.v11-dock-go').textContent = t('Revisar');
+    }
+    order.hidden = !dockOrder;
+    if (dockOrder) {
+      const state = dockOrder.payment_state === 'pendiente' ? 'Confirmando tu pago' : dockOrder.estado;
+      order.dataset.state = dockOrder.estado;
+      order.href = '/experiencia.html#pedido=' + encodeURIComponent(dockOrder.clave);
+      order.querySelector('b').textContent = `${t('Tu pedido')} ${dockOrder.referencia || ''}`.trim();
+      order.querySelector('small').textContent = t(state);
+      order.querySelector('.v11-dock-go').textContent = t(dockOrder.estado === 'Listo' ? 'Ver mi código' : 'Ver');
+    }
+    const show = !bag.hidden || !order.hidden;
+    bar.dataset.show = String(show);
+    document.body.classList.toggle('v11-dock-on', show);
   }
   start().catch(()=>{}); // El sitio estático conserva su vista previa cuando no hay servidor.
 })();

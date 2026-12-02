@@ -40,7 +40,16 @@
   fetch('/api/modo').then(r => r.ok ? r.json() : {}).then(mode => {
     if (mode.pago !== 'square') return;
     window.AURUM_LIVE = true;
+    dispatchEvent(new Event('aurum:live'));
     document.documentElement.classList.add('aurum-live');
+    if (!mode.sms) {
+      const consent = document.getElementById('customer-sms');
+      if (consent) { consent.checked = false; consent.closest('label').hidden = true; }
+      const hint = document.getElementById('customer-phone-hint');
+      if (hint) hint.textContent = 'Para identificar tu pedido al recogerlo.';
+      for (const item of document.querySelectorAll('.customer-how li'))
+        if (item.textContent.includes('SMS')) item.textContent = 'Aquí verás cuando esté listo.';
+    }
     apply(document.body);
     new MutationObserver(changes => {
       for (const change of changes) for (const node of change.addedNodes)

@@ -74,7 +74,9 @@ async def main():
             button = await page.locator('#customer-confirm').text_content()
             if 'pago seguro' not in button.lower(): fails.append(f'botón de pago: {button}')
             if await page.locator('text=SIN COBROS').count(): fails.append('quedan avisos de demo en la revisión')
-            await page.fill('#customer-name', 'Ana María'); await page.fill('#customer-phone', '9095550123'); await page.check('#customer-sms')
+            await page.fill('#customer-name', 'Ana María'); await page.fill('#customer-phone', '9095550123')
+            if await page.locator('#customer-sms').is_visible(): fails.append('se ofrece SMS sin proveedor configurado')
+            if await page.locator('.customer-how', has_text='SMS').count(): fails.append('los pasos aún mencionan SMS')
             paid['amount'] = 550
             paid['key'] = None
             async def remember(response):

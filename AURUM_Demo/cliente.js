@@ -6,6 +6,7 @@
   const RECIPIENTS = 'aurum.customer.recipients.v1';
   const CART = 'aurum.customer.cart.v1';
   const LAST = 'aurum.customer.last.v1';
+  const COUNT = 'aurum.customer.rituals.v1';
   const DRINKS = new Set(['mont', 'saffron', 'einsp', 'chai-mex-12', 'chai-mex-16', 'chai-coco-12', 'chai-coco-16', 'latte-12', 'latte-16', 'americano']);
 
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
@@ -36,7 +37,11 @@
     ritual,
     saveRitual(order) {
       write(RITUAL, {nombre: order.customer_name, items: order.items.map(i => ({id: i.id, nombre: i.nombre, cantidad: i.cantidad, para: i.para || []}))});
+      // Número de ritual: cada pedido confirmado cuenta una sola vez.
+      const seen = read(COUNT), keys = Array.isArray(seen?.keys) ? seen.keys : [], id = order.request_id || order.referencia;
+      if (id && !keys.includes(id)) write(COUNT, {total: (Number(seen?.total) || 0) + 1, keys: [...keys, id].slice(-50)});
     },
+    rituals() { const seen = read(COUNT); return Number.isInteger(seen?.total) ? seen.total : 0; },
     // Carga el último ritual en la bolsa, con sus nombres por bebida.
     repeat(r = ritual()) {
       if (!r) return false;
@@ -50,7 +55,7 @@
     },
     recipients() { const v = read(RECIPIENTS); return v && typeof v === 'object' ? v : {}; },
     clearRecipients() { try { localStorage.removeItem(RECIPIENTS); } catch {} },
-    forget() { for (const key of [PROFILE, RITUAL, RECIPIENTS, LAST]) { try { localStorage.removeItem(key); } catch {} } },
+    forget() { for (const key of [PROFILE, RITUAL, RECIPIENTS, LAST, COUNT]) { try { localStorage.removeItem(key); } catch {} } },
     firstName
   };
 })();
