@@ -72,6 +72,36 @@ def hook(kind, obj_type, obj):
     return request('POST', '/api/square/webhook', raw=payload, headers=headers, origin=None)
 
 
+def wallet_fixtures(folder):
+    """Certificados de prueba (no son de Apple) con la forma que exige el emisor de pases, y una cuenta de servicio falsa de Google."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    folder = Path(folder)
+    run = lambda *a: subprocess.run(['openssl', *a], check=True, capture_output=True, cwd=folder)
+    run('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'wwdr.key', '-out', 'wwdr.pem', '-days', '2',
+        '-subj', '/CN=WWDR de prueba')
+    run('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'pase.key', '-out', 'pase.csr',
+        '-subj', '/UID=pass.com.santevani.prueba/CN=Pass Type ID de prueba/OU=ABCDE12345/O=Santevani/C=US')
+    run('x509', '-req', '-in', 'pase.csr', '-CA', 'wwdr.pem', '-CAkey', 'wwdr.key', '-CAcreateserial', '-out', 'pase.pem', '-days', '2')
+    (folder / 'wallet.json').write_text(json.dumps({'pass_type_identifier': 'pass.com.santevani.prueba', 'team_identifier': 'ABCDE12345',
+        'certificate': 'pase.pem', 'private_key': 'pase.key', 'wwdr_certificate': 'wwdr.pem'}))
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    (folder / 'google.json').write_text(json.dumps({'type': 'service_account', 'client_email': 'wallet@santevani-prueba.iam.gserviceaccount.com',
+                                                    'private_key': pem}))
+    return folder / 'wallet.json', folder / 'google.json', key.public_key()
+
+
+def jwt_from(url, public_key):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding
+    token = url.rsplit('/', 1)[1]
+    header, body, signature = token.split('.')
+    pad = lambda x: x + '=' * (-len(x) % 4)
+    public_key.verify(base64.urlsafe_b64decode(pad(signature)), f'{header}.{body}'.encode(), padding.PKCS1v15(), hashes.SHA256())
+    return json.loads(base64.urlsafe_b64decode(pad(body)))
+
+
 def order_payload(key, drink='mont', quantity=1):
     return {'clave': key, 'items': [{'id': drink, 'cantidad': quantity}],
             'cliente': {'nombre': 'Ana María', 'telefono': '9095550123', 'avisos_sms': True}, 'recogida': {'tipo': 'pronto'}}
@@ -86,11 +116,14 @@ def main():
     check('Producción sin configuración no arranca', bad.returncode != 0 and 'AURUM_PUBLIC_URL' in bad.stderr, bad.stderr[-200:])
 
     fake_server = subprocess.Popen([sys.executable, str(ROOT / 'pruebas' / 'square_falso.py'), str(FAKE)])
+    wallet_config, google_credentials, google_public = wallet_fixtures(tempfile.mkdtemp())
     server = subprocess.Popen([sys.executable, 'servidor.py', runtime, str(PORT)], cwd=ROOT, env={**env,
         'AURUM_MODO': 'produccion', 'AURUM_PUBLIC_URL': f'https://{HOST}', 'AURUM_OWNER_KEY': OWNER,
         'AURUM_SQUARE_ENV': 'sandbox', 'AURUM_SQUARE_ACCESS_TOKEN': 'EAAAprueba' + secrets.token_hex(16),
         'AURUM_SQUARE_LOCATION_ID': LOCATION, 'AURUM_SQUARE_WEBHOOK_KEY': WEBHOOK,
-        'AURUM_SQUARE_API_BASE': f'http://127.0.0.1:{FAKE}', 'AURUM_RUTA_MOSTRADOR': '/mostrador-prueba7k'},
+        'AURUM_SQUARE_API_BASE': f'http://127.0.0.1:{FAKE}', 'AURUM_RUTA_MOSTRADOR': '/mostrador-prueba7k',
+        'AURUM_WALLET_CONFIG': str(wallet_config), 'AURUM_GOOGLE_WALLET_CREDENTIALS': str(google_credentials),
+        'AURUM_GOOGLE_WALLET_ISSUER_ID': '3388000000022222222'},
         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         for _ in range(50):
@@ -103,6 +136,46 @@ def main():
         check('HSTS y protección contra incrustación', response.getheader('Strict-Transport-Security') and response.getheader('X-Frame-Options') == 'DENY')
         check('Otro dominio es rechazado', request('GET', '/api/modo', host='evil.test')[0] == 403)
         check('POST sin el origen del dominio es rechazado', request('POST', '/api/experiencia/estado', {'clave': str(uuid.uuid4())}, origin='https://evil.test')[0] == 403)
+
+        # --- Solicitar acceso: número de miembro y pase al momento ---
+        import io, zipfile
+        join = lambda clave, nombre, email: request('POST', '/api/interes/registrar', {'clave': clave, 'tipo': 'club', 'nombre': nombre, 'email': email})
+        first_key = str(uuid.uuid4())
+        status, joined, _ = join(first_key, 'Ana María', 'ana@example.com')
+        member = joined.get('miembro') or {}
+        passes = joined.get('pase') or {}
+        check('Solicitar acceso entrega número de miembro', status == 201 and member.get('numero') == 'CA-LAX-0001', str(joined)[:200])
+        check('Y los dos pases: Apple y Google', str(passes.get('apple', '')).startswith('/api/pase/miembro/') and
+              str(passes.get('google', '')).startswith('https://pay.google.com/gp/v/save/'))
+        check('La respuesta no expone el email', 'ana@example.com' not in json.dumps(joined))
+        status, package, response = request('GET', passes.get('apple', '/x'))
+        files = zipfile.ZipFile(io.BytesIO(package)) if status == 200 else None
+        check('El pase de Apple se descarga como .pkpass', status == 200 and response.getheader('Content-Type') == 'application/vnd.apple.pkpass')
+        if files:
+            info = json.loads(files.read('pass.json'))
+            manifest = json.loads(files.read('manifest.json'))
+            hashes_ok = all(hashlib.sha1(files.read(name)).hexdigest() == digest for name, digest in manifest.items())
+            check('El pase lleva nombre, número y QR del miembro', info['generic']['primaryFields'][0]['value'] == 'Ana María'
+                  and info['generic']['secondaryFields'][0]['value'] == 'CA-LAX-0001' and info['barcodes'][0]['altText'] == 'CA-LAX-0001'
+                  and info['serialNumber'].startswith('miembro-'))
+            check('El manifiesto coincide con cada archivo del pase', hashes_ok and {'icon.png', 'logo.png', 'pass.json'} <= set(manifest))
+            sigdir = tempfile.mkdtemp()
+            Path(sigdir, 'manifest.json').write_bytes(files.read('manifest.json')); Path(sigdir, 'signature').write_bytes(files.read('signature'))
+            verified = subprocess.run(['openssl', 'smime', '-verify', '-binary', '-noverify', '-inform', 'DER', '-in', 'signature',
+                                       '-content', 'manifest.json', '-out', '/dev/null'], cwd=sigdir, capture_output=True)
+            check('La firma del pase corresponde al manifiesto', verified.returncode == 0, verified.stderr.decode()[-200:])
+        claims = jwt_from(passes['google'], google_public) if passes.get('google') else {}
+        card = (claims.get('payload') or {}).get('genericObjects', [{}])[0]
+        check('El enlace de Google está firmado y lleva el número', claims.get('typ') == 'savetowallet' and claims.get('origins') == [f'https://{HOST}']
+              and any(m.get('body') == 'CA-LAX-0001' for m in card.get('textModulesData', [])) and card.get('header', {}).get('defaultValue', {}).get('value') == 'Ana María')
+        again = join(first_key, 'Ana María', 'ana@example.com')[1]
+        check('Repetir la misma solicitud no crea otro miembro', (again.get('miembro') or {}).get('numero') == 'CA-LAX-0001')
+        other = join(str(uuid.uuid4()), 'Otra Persona', 'ana@example.com')[1]
+        check('Un email ya registrado no revela el pase de otra persona', 'miembro' not in other and 'pase' not in other)
+        second = join(str(uuid.uuid4()), 'Luis', 'luis@example.com')[1]
+        check('El siguiente miembro recibe el siguiente número', (second.get('miembro') or {}).get('numero') == 'CA-LAX-0002')
+        check('Un token inventado no descarga ningún pase', request('GET', '/api/pase/miembro/' + 'A' * 32 + '.pkpass')[0] == 404)
+        check('El modo avisa qué Wallets están activos', request('GET', '/api/modo')[1].get('wallet') == {'apple': True, 'google': True})
 
         key = str(uuid.uuid4())
         status, created, _ = request('POST', '/api/experiencia/registrar', order_payload(key))

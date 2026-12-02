@@ -157,3 +157,7 @@ body .collection.collection-all-visible .slider-progress,body .collection.collec
 .aof-item-index { color:#6b5d50; }
 .aof-recipe { color:#6b5d50; }
 .aof-under { color:#5f5246; }
+
+/* Número de miembro en la bienvenida (Solicitar acceso). */
+.club-member-number{margin:6px 0 14px;font:500 11px/1.4 var(--font-text);letter-spacing:.16em;text-transform:uppercase;color:#7a5a3a;}
+.club-member-number b{display:block;margin-top:6px;font:400 30px/1 var(--font-display);letter-spacing:.08em;color:var(--wine,#622b36);text-transform:none;}

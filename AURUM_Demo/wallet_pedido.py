@@ -135,6 +135,9 @@ class PassIssuer:
             'primaryFields': [state_field, payload['generic']['secondaryFields'][0]],
             'backFields': payload['generic']['backFields']
         }
+        return self.package(payload)
+
+    def package(self, payload):
         files = {'pass.json': json.dumps(payload, ensure_ascii=False).encode(), **self.images}
         manifest = json.dumps({name: hashlib.sha1(data).hexdigest() for name, data in files.items()}).encode()
         files.update({'manifest.json': manifest, 'signature': self.sign(manifest)})
@@ -143,3 +146,46 @@ class PassIssuer:
             for name, data in files.items():
                 archive.writestr(name, data)
         return package.getvalue()
+
+    def build_member(self, member, since, public_url=None):
+        """Pase de miembro de Santevani CLUB: nombre, número, fecha de alta y un QR que identifica al miembro."""
+        name = {'key': 'name', 'label': 'MIEMBRO', 'value': member['nombre']}
+        number = {'key': 'number', 'label': 'NÚMERO', 'value': member['numero']}
+        joined = {'key': 'since', 'label': 'DESDE', 'value': since}
+        back = [
+            {'key': 'about', 'label': 'SANTEVANI CLUB',
+             'value': 'Tu pase de miembro. Te avisaremos primero de nuevas bebidas, eventos y lo que preparamos para los miembros.'},
+            {'key': 'privacy', 'label': 'PRIVACIDAD',
+             'value': (f'{public_url}/privacidad.html' if public_url else 'Consulta la política de privacidad en la página de Santevani.')},
+        ]
+        payload = {
+            'formatVersion': 1,
+            'passTypeIdentifier': self.pass_type,
+            'teamIdentifier': self.team,
+            'serialNumber': 'miembro-' + member['token'],
+            'organizationName': 'Santevani Specialty Coffee',
+            'description': f"Santevani CLUB · Miembro {member['numero']}",
+            'backgroundColor': 'rgb(27, 52, 45)',
+            'foregroundColor': 'rgb(255, 247, 235)',
+            'labelColor': 'rgb(212, 186, 148)',
+            'sharingProhibited': True,
+            'barcodes': [{
+                'format': 'PKBarcodeFormatQR',
+                'message': member['token'],
+                'messageEncoding': 'iso-8859-1',
+                'altText': member['numero'],
+            }],
+            'generic': {
+                'headerFields': [{'key': 'club', 'label': 'SANTEVANI', 'value': 'CLUB'}],
+                'primaryFields': [name],
+                'secondaryFields': [number, joined],
+                'backFields': back,
+            },
+            'posterGeneric': {
+                'headerFields': [{'key': 'club', 'label': 'SANTEVANI', 'value': 'CLUB'}],
+                'primaryFields': [name, number],
+                'secondaryFields': [joined],
+                'backFields': back,
+            },
+        }
+        return self.package(payload)

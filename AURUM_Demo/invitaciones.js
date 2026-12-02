@@ -18,7 +18,7 @@
       e.preventDefault();
       const button=state.form.querySelector('[type="submit"]');
       if(button.disabled||!available)return;
-      button.disabled=true;state.feedback.textContent=state===club?'Uniéndote a Santevani CLUB…':'Guardando tu interés…';
+      button.disabled=true;state.feedback.textContent=state===club?'Solicitando tu acceso…':'Guardando tu interés…';
       try{
         if(!state.key){state.key=crypto.randomUUID();try{localStorage.setItem(state.storage,state.key);}catch{}}
         const f=state.form.elements;
@@ -37,7 +37,24 @@
       $('event-success-copy').textContent=waiting?'Tu interés en conocer la apertura quedó guardado en esta demo.':'Podrás verla en el panel interno de esta demo.';
       $('event-reference').textContent=result.referencia;
     }
+    if(state===club)showMember(result);
     if(state.success.closest('dialog').open){state.success.tabIndex=-1;state.success.focus({preventScroll:true});}
+  }
+  function showMember(result) {
+    const t=value=>window.AurumI18n?.t(value)||value;
+    const member=result.miembro, passes=result.pase||{};
+    $('club-member-number').hidden=!member;
+    if(member)$('club-member-value').textContent=member.numero;
+    let any=false;
+    for(const button of document.querySelectorAll('#club-welcome .wallet-add')){
+      const url=passes[button.dataset.wallet];
+      if(url){button.dataset.url=url;any=true;}else delete button.dataset.url;
+    }
+    // Sin pase disponible (miembro ya registrado o Wallet sin configurar): no se ofrecen botones que no hacen nada.
+    const live=window.AURUM_LIVE===true;
+    $('club-wallet-group').hidden=live&&!any;
+    $('club-wallet-later').hidden=!(live&&!any);
+    if(!member)$('club-wallet-later').textContent=t('Si ya habías solicitado tu acceso, tu pase sigue en tu Wallet.');
   }
   function setPurpose(value) {
     if(value)$('event-purpose').value=value;

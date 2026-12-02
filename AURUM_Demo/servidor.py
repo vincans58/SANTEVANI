@@ -22,6 +22,8 @@ import acceso_propietario
 import acceso_mostrador
 import stripe_piloto
 import wallet_pedido
+import google_wallet
+import miembros
 import experiencia_pedidos
 import club_local
 import interes_local
@@ -59,6 +61,7 @@ COUNTER_COOKIE = '__Host-aurum_mostrador' if configuracion.PRODUCTION and config
 COUNTER_PATH = os.environ.get('AURUM_RUTA_MOSTRADOR', '').rstrip('/')
 STAFF_REQUIRED = 'Abre el mostrador desde tu enlace privado.' if OWNER_PROTECTED else 'Abre el panel interno para iniciar la sesión simulada.'
 WALLET = None
+GOOGLE = None  # pase de miembro para Google Wallet (opcional)
 
 
 @contextmanager
@@ -162,6 +165,13 @@ def snapshot(row, staff=False):
     if order.get('refund_blocks_pickup') and order['delivered_at'] is None and not order.get('cancelled_at'):
         order['estado'] = 'Retiro bloqueado por reembolso'
     return order
+
+
+def member_passes(member):
+    """Enlaces para guardar el pase de miembro; None si ese Wallet no está configurado en el servidor."""
+    return {'apple': f"/api/pase/miembro/{member['token']}.pkpass" if WALLET is not None else None,
+            'google': (GOOGLE.save_url(member, miembros.since(member), miembros.since(member, 'en'))
+                       if GOOGLE is not None else None)}
 
 
 def wallet_url(order):
@@ -317,7 +327,8 @@ class Handler(SimpleHTTPRequestHandler):
         if path == '/api/modo':
             return self.reply(200, {'stripe': STRIPE_ENABLED, 'recorrido': SHOP, 'pago': 'square' if PRODUCTION else 'simulado',
                                     'acceso': 'contrasena' if PRODUCTION else ('enlace' if OWNER_PROTECTED else 'demo'),
-                                    'propietario': OWNER_PROTECTED, 'precios': stripe_piloto.PRICES})
+                                    'propietario': OWNER_PROTECTED, 'precios': stripe_piloto.PRICES,
+                                    'wallet': {'apple': WALLET is not None, 'google': GOOGLE is not None}})
         if SHOP and path == '/api/experiencia/catalogo':
             return self.reply(200, experiencia_pedidos.CATALOG)
         if SHOP and path == '/api/experiencia/horarios':
@@ -366,6 +377,19 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.staff_required()
                 return self.reply(200, {'dispositivos': acceso_mostrador.devices(conn, self.counter_token()),
                                         'registro': acceso_mostrador.audit(conn)})
+        member_pass = re.fullmatch(r'/api/pase/miembro/([A-Za-z0-9_-]{32})\.pkpass', path)
+        if SHOP and member_pass:
+            if WALLET is None:
+                return self.reply(404, {'mensaje': 'El pase de Apple Wallet todavía no está disponible.'})
+            with database() as conn:
+                member = miembros.by_token(conn, member_pass[1])
+            if member is None:
+                return self.reply(404, {'mensaje': 'No encontramos ese pase.'})
+            try:
+                package = WALLET.build_member(member, miembros.since(member), ORIGIN)
+            except wallet_pedido.WalletError:
+                return self.reply(503, {'mensaje': 'No se pudo preparar el pase. Vuelve a intentar en un momento.'})
+            return self.reply(200, package, 'application/vnd.apple.pkpass', filename=f"santevani-{member['numero']}.pkpass")
         match = re.fullmatch(r'/api/wallet/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.pkpass', path)
         if match and WALLET is not None:
             with database() as conn:
@@ -665,6 +689,12 @@ class Handler(SimpleHTTPRequestHandler):
                     VALUES(?,?,?,?,?,?,?,?,?,?,?)''',(key,*values,now(),consent))
                 row=conn.execute('SELECT * FROM interest_requests WHERE request_id=?',(key,)).fetchone()
             result=interes_local.confirmation(row)
+            if row['tipo']=='club':
+                # Quien solicita acceso recibe al momento su número y su pase de miembro.
+                member=(miembros.issue(conn,key,row['nombre'],row['email'],row['created_at']) if create
+                        else miembros.for_request(conn,key))
+                if member is not None:
+                    result.update(miembro=miembros.public(member),pase=member_passes(member))
         return self.reply(200 if existed else 201,result)
 
     def club_registration(self,data,create):
@@ -1192,6 +1222,7 @@ if __name__ == '__main__':
         if SHOP:
             club_local.initialize(conn)
             interes_local.initialize(conn)
+            miembros.initialize(conn)
         columns = {row['name'] for row in conn.execute('PRAGMA table_info(orders)')}
         for name, kind in (('items_json', 'TEXT'), ('total_amount', 'INTEGER'), *CUSTOMER_COLUMNS):
             if name not in columns:
@@ -1243,6 +1274,12 @@ if __name__ == '__main__':
         try:
             WALLET = wallet_pedido.PassIssuer(os.environ['AURUM_WALLET_CONFIG'], ROOT)
         except wallet_pedido.WalletError as exc:
+            sys.exit(str(exc))
+    if os.environ.get('AURUM_GOOGLE_WALLET_CREDENTIALS'):
+        try:
+            GOOGLE = google_wallet.GoogleWallet(os.environ['AURUM_GOOGLE_WALLET_CREDENTIALS'],
+                                                os.environ.get('AURUM_GOOGLE_WALLET_ISSUER_ID', ''), ORIGIN, ROOT)
+        except google_wallet.GoogleWalletError as exc:
             sys.exit(str(exc))
     with ThreadingHTTPServer((configuracion.BIND, PORT), partial(Handler, directory=ROOT)) as server:
         entry='/' if SHOP else '/pedido.html'
