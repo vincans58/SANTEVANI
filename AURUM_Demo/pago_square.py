@@ -21,7 +21,9 @@ CURRENCY = 'USD'
 
 
 class PaymentError(Exception):
-    pass
+    def __init__(self, message, code=''):
+        super().__init__(message)
+        self.code = code  # código de Square (p. ej. UNAUTHORIZED), sin datos sensibles
 
 
 class Square:
@@ -46,10 +48,10 @@ class Square:
             codes = ','.join(e.get('code', '?') for e in errors) or str(exc.code)
             detail = '; '.join(f"{e.get('code', '?')} {e.get('field', '')} {e.get('detail', '')}".strip() for e in errors)[:400]
             print(f'Square {method} {path.split("?")[0]} → {exc.code}: {detail or codes}', file=sys.stderr, flush=True)
-            raise PaymentError(f'Square respondió {exc.code} ({codes}).') from exc
+            raise PaymentError(f'Square respondió {exc.code} ({codes}).', f'{exc.code} {codes}') from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             print(f'Square {method} {path.split("?")[0]} → sin conexión: {exc}', file=sys.stderr, flush=True)
-            raise PaymentError('No pudimos comunicarnos con Square.') from exc
+            raise PaymentError('No pudimos comunicarnos con Square.', 'sin conexión') from exc
         return json.loads(raw) if raw else {}
 
 
@@ -89,7 +91,9 @@ def create_link(api, order_key, items, public_url):
         link = api.call('POST', '/v2/online-checkout/payment-links', body)['payment_link']
         return link['id'], link['order_id'], link['url']
     except (PaymentError, KeyError, TypeError) as exc:
-        raise PaymentError('No pudimos abrir el pago. Vuelve a intentar en un momento.') from exc
+        code = getattr(exc, 'code', '') or f'respuesta inesperada ({type(exc).__name__})'
+        print(f'Square: no se creó el enlace de pago: {code}', file=sys.stderr, flush=True)
+        raise PaymentError('No pudimos abrir el pago. Vuelve a intentar en un momento.', code) from exc
 
 
 def delete_link(api, link_id):

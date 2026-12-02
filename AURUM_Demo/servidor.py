@@ -890,7 +890,7 @@ class Handler(SimpleHTTPRequestHandler):
                 try:
                     link_id, order_id, url = pago_square.create_link(PAYMENTS, row['request_id'], json.loads(row['items_json']), ORIGIN)
                 except pago_square.PaymentError as exc:
-                    return self.reply(502, {'mensaje': str(exc)})
+                    return self.reply(502, {'mensaje': str(exc), 'codigo': exc.code})
                 with database(write=True) as conn:
                     conn.execute('UPDATE orders SET pago_enlace = ?, pago_orden = ?, pago_url = ? WHERE id = ? AND pago_orden IS NULL',
                                  (link_id, order_id, url, row['id']))
