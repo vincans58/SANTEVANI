@@ -1,0 +1,159 @@
+.language-toggle { display:inline-grid; place-items:center; min-width:36px; min-height:42px; padding:6px; color:inherit; background:none; border:1px solid #d4ba9466; border-radius:3px; font:600 10px/1 var(--font-text); letter-spacing:.06em; cursor:pointer; }
+.aurum-club [hidden],.club-dialog [hidden] { display:none!important; }
+.customer-not-live #aurum-drag-zone,.customer-not-live #aurum-confirmed { display:none!important; }
+.customer-first-access { width:100%; margin-bottom:10px; }
+.aurum-film-location { margin:15px 0 0; color:#f2eee6; font:400 clamp(12px,1.2vw,16px)/1.5 var(--font-text); text-shadow:0 1px 10px #152b25; }
+
+.aurum-club { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr); gap:40px 8%; padding:80px max(35px,calc((100vw - 1120px)/2)); color:#f2eee6; background:#201b18; scroll-margin-top:24px; }
+.club-kicker { margin:0 0 16px; font:600 10px/1.5 var(--font-text); letter-spacing:.19em; color:#d4ba94; }
+.club-copy { align-self:center; }
+.club-copy h2 { margin:0 0 25px; font:400 clamp(47px,5.5vw,78px)/.98 var(--font-display); letter-spacing:-.04em; color:#f2eee6; }
+.club-copy h2 em { color:#d4ba94; font-weight:400; }
+.club-description { max-width:440px; color:#d8cec2; font:400 15px/1.7 var(--font-text); margin:0 0 25px; }
+.club-join { display:inline-flex; align-items:center; justify-content:space-between; gap:30px; min-height:48px; padding:14px 20px; border:1px solid #d4ba94; border-radius:3px; background:#f2eee6; color:#201b18; font:550 13px/1.3 var(--font-text); cursor:pointer; }
+.club-join:disabled { opacity:.6; cursor:wait; }
+.club-fine { max-width:400px; color:#b5a99d; font:400 11px/1.6 var(--font-text); }
+
+
+
+
+
+
+.club-dialog { width:min(480px,calc(100% - 30px)); max-height:90dvh; padding:33px; margin:auto; overflow:auto; border:1px solid #d4ba94; border-radius:10px; color:#212623; background:#f2eee6; }
+.club-dialog::backdrop { background:#201b18bb; backdrop-filter:blur(4px); }
+.club-dialog .club-kicker { color:#7a5842; font-size:8px; margin-top:15px; }
+.club-dialog h2 { color:#622b36; font:400 43px/1.05 var(--font-display); letter-spacing:-.04em; margin:10px 0 20px; }
+.club-dialog p:not(.club-kicker,.club-member-ref,.club-welcome-name) { font:400 12px/1.65 var(--font-text); }
+.club-dialog .club-fine { color:#786959; font-size:10px!important; }
+.club-dialog-goat { object-fit:contain; }
+.club-close { position:absolute; right:16px; top:16px; width:40px; height:40px; border:1px solid #c5b499; border-radius:50%; background:transparent; color:#622b36; font-size:24px; cursor:pointer; }
+.club-dialog label { display:grid; gap:6px; margin:16px 0; font:600 11px/1.4 var(--font-text); }
+.club-dialog input { width:100%; min-height:44px; padding:10px; border:1px solid #c1ae97; border-radius:3px; color:#212623; background:#fffcf6; font:400 15px var(--font-text); }
+.club-dialog .club-join { width:100%; margin-top:8px; background:#622b36; color:#f2eee6; border-color:#622b36; }
+#club-feedback { color:#812e38; font:400 12px/1.6 var(--font-text); }
+.drink-facts { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; margin:18px 0 0; padding-top:14px; border-top:1px solid #c9baa5; }
+.drink-facts>div:last-child { grid-column:1/-1; }
+.drink-facts dt { font:600 8px/1.4 var(--font-text); text-transform:uppercase; letter-spacing:.1em; color:#80674f; margin-bottom:4px; }
+.drink-facts dd { margin:0; font:400 11px/1.5 var(--font-text); color:#564a40; }
+.aurum-product-stage .aps-note { margin-top:25px; }
+.aurum-product-stage .aps-seal { height:40px; }
+.aurum-v110 .slider-footer #slide-status { white-space:nowrap; flex:none; }
+@media(max-width:740px) {
+ .aurum-club { grid-template-columns:minmax(0,1fr); padding:50px 22px; gap:30px; }
+ .club-copy h2 { font-size:57px; }
+ .club-description { font-size:14px; }
+ 
+ .club-dialog { padding:28px 23px; }
+ .aurum-film-location { margin-top:11px; font-size:11px; max-width:270px; }
+ 
+ .aurum-nav-actions { gap:5px!important; }
+ .aurum-nav-actions .customer-current-order { display:none!important; }
+ .language-toggle { min-width:30px; min-height:37px; font-size:9px; }
+ .aurum-v110 .slider-footer { display:grid!important; grid-template-columns:minmax(0,1fr) auto; gap:13px 20px; }
+ .aurum-v110 .slider-footer .slide-hint { grid-column:1/-1; margin:0; text-align:center; }
+ .aurum-v110 .slider-footer .aurum-preview-availability { grid-column:1/-1; }
+ .aurum-product-stage h2 { font-size:48px; }
+ .aurum-product-stage .aps-note { margin-top:18px; }
+ .drink-facts { gap:8px 16px; margin-top:12px; padding-top:10px; }
+}
+
+
+/* ritual-1 ------------------------------------------------------------ */
+/* Detalle de bebida en móvil: la foto cede espacio para que «Añadir a la bolsa» quede a la vista. */
+@media (max-width:700px) { .aurum-product-stage { grid-template-rows:minmax(180px,33dvh) minmax(0,1fr); } }
+
+/* Con las cuatro bebidas a la vista no hay carrusel que manejar. */
+body .collection.collection-all-visible .slider-nav,body .collection.collection-all-visible .slide-hint,
+body .collection.collection-all-visible .slider-progress,body .collection.collection-all-visible #slide-status { display:none; }
+
+/* Contraste AA del aviso bajo las consultas de evento (antes 4.09:1). */
+.event-bottom>p { color:#5f594e; }
+
+/* Cliente que vuelve */
+.returning-ritual { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 28px;
+  margin:0 0 26px; padding:18px 22px; border:1px solid rgba(212,186,148,.38); border-radius:4px;
+  background:rgba(242,238,230,.05); color:#f2eee6; }
+.returning-ritual[hidden] { display:none; }
+.returning-greeting { margin:0 0 4px; font:400 24px/1.15 var(--font-display); }
+.returning-summary { margin:0; font:13px/1.5 var(--font-text); color:#cfc6b6; }
+.returning-summary span:first-child { color:#d4ba94; }
+.returning-actions { display:flex; align-items:center; gap:18px; }
+.returning-repeat { min-height:46px; padding:12px 20px; border:1px solid #d4ba94; border-radius:3px; background:#f2eee6; color:#211d1a; font:600 13px var(--font-text); cursor:pointer; }
+.returning-forget { min-height:44px; padding:8px 4px; border:0; background:none; color:#cfc6b6; font:12px var(--font-text); text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.returning-repeat:focus-visible,.returning-forget:focus-visible { outline:2px solid #d4ba94; outline-offset:3px; }
+@media (max-width:700px) { .returning-ritual { margin:0 0 22px; padding:16px; } .returning-actions { width:100%; justify-content:space-between; } }
+
+/* Club: lo que llegará a su Wallet */
+.club-wallet-soon { margin:26px 0 30px; max-width:440px; padding:18px 0 0; border-top:1px solid rgba(212,186,148,.35); }
+.club-wallet-label { margin:0 0 10px; font:600 11px/1.4 var(--font-text); letter-spacing:.08em; color:#d4ba94; }
+.club-wallet-soon ul { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
+.club-wallet-soon li { position:relative; padding-left:20px; font:14px/1.45 var(--font-text); color:#e6dfd3; }
+.club-wallet-soon li::before { content:""; position:absolute; left:0; top:.62em; width:8px; height:1px; background:#d4ba94; }
+.club-fine a { color:inherit; text-underline-offset:3px; }
+
+/* Pie: enlaces legales */
+.footer-legal { display:inline-flex; gap:18px; }
+.footer-legal a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:700px) { .footer-legal { display:flex; margin:10px 0; } }
+/* Opinión en la bienvenida (segundo momento) */
+.returning-feedback { flex-basis:100%; padding-top:12px; border-top:1px solid rgba(212,186,148,.25); }
+.returning-feedback[hidden] { display:none; }
+.returning-feedback-title { margin:0 0 10px; font:400 18px/1.25 var(--font-display); }
+.returning-feedback-options { display:flex; flex-wrap:wrap; gap:8px; }
+.returning-feedback-options button { min-height:40px; padding:8px 14px; border:1px solid rgba(212,186,148,.6); border-radius:3px; background:none; color:#f2eee6; font:600 12px var(--font-text); cursor:pointer; }
+.returning-feedback-options .returning-feedback-skip { border-color:transparent; color:#cfc6b6; text-decoration:underline; text-underline-offset:4px; }
+.returning-feedback-options button:focus-visible { outline:2px solid #d4ba94; outline-offset:2px; }
+
+/* Pase de AURUM CLUB tal como se verá en Wallet (vista de ejemplo, ritual-5) */
+.club-pass { position:relative; justify-self:end; width:100%; max-width:340px; margin:0; padding-top:58px; }
+.club-pass-notice { position:absolute; top:0; left:14px; right:14px; z-index:2; display:grid; grid-template-columns:34px 1fr; gap:10px; align-items:center;
+  padding:10px 12px; border:1px solid rgba(242,238,230,.16); border-radius:16px; background:rgba(36,33,30,.82);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 10px 24px #0005; }
+.club-pass-notice>img { width:34px; height:34px; padding:6px; border-radius:9px; background:#ddc9d1; object-fit:contain; filter:invert(1); }
+.club-pass-notice-app { display:flex; justify-content:space-between; margin:0 0 2px; font:600 10px/1.2 var(--font-text); letter-spacing:.08em; color:#cfc6b6; }
+.club-pass-notice-text { margin:0; font:12px/1.35 var(--font-text); color:#f2eee6; }
+.club-pass-card { position:relative; overflow:hidden; border-radius:14px; background:linear-gradient(165deg,#24392f 0%,#1a2a23 100%);
+  border:1px solid rgba(212,186,148,.35); box-shadow:0 18px 40px #0006; color:#f2eee6; }
+.club-pass-header { display:flex; justify-content:space-between; align-items:flex-start; padding:16px 18px 10px; }
+.club-pass-brand { display:flex; align-items:center; gap:9px; font:400 19px/1 var(--font-display); letter-spacing:.2em; }
+.club-pass-brand img { width:20px; height:25px; object-fit:contain; filter:invert(1); opacity:.9; }
+.club-pass-field small,.club-pass-primary small,.club-pass-fields small { display:block; font:600 9px/1.2 var(--font-text); letter-spacing:.14em; text-transform:uppercase; color:#d4ba94; }
+.club-pass-field b,.club-pass-fields b { display:block; margin-top:3px; font:600 13px/1.25 var(--font-text); }
+.club-pass-right { text-align:right; }
+.club-pass-strip { display:grid; place-items:center; height:118px; background:radial-gradient(circle at 50% 50%,rgba(212,186,148,.14),transparent 70%),#1b2d26;
+  border-top:1px solid rgba(212,186,148,.18); border-bottom:1px solid rgba(212,186,148,.18); }
+.club-pass-strip img { width:100px; height:100px; opacity:.9; }
+.club-pass-primary { padding:14px 18px 4px; }
+.club-pass-primary b { display:block; margin-top:4px; font:400 24px/1.1 var(--font-display); }
+.club-pass-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; padding:12px 18px 16px; }
+.club-pass-wide { grid-column:1/-1; }
+.club-pass-code { display:grid; justify-items:center; gap:8px; margin:0 18px 18px; padding:14px 12px 10px; border-radius:8px; background:#f7f3ec; }
+.club-pass-code svg { width:112px; height:112px; display:block; }
+.club-pass-code small { font:600 10px/1.3 var(--font-text); letter-spacing:.06em; color:#3a3027; }
+.club-pass figcaption { margin-top:12px; text-align:center; font:600 11px/1.4 var(--font-text); letter-spacing:.06em; color:#cfc6b6; }
+@media (max-width:700px) { .club-pass { justify-self:center; max-width:330px; } }
+/* Botones de Wallet (texto de lanzamiento; en la demo explican qué harán) */
+.wallet-buttons { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 4px; }
+.wallet-add { min-height:44px; padding:10px 16px; border:1px solid #2b2b2b; border-radius:8px; background:#111; color:#fff; font:600 13px var(--font-text); cursor:pointer; }
+.wallet-add:focus-visible { outline:2px solid #d4ba94; outline-offset:2px; }
+.wallet-demo-note { min-height:1.2em; margin:6px 0 0; font:12px/1.4 var(--font-text); color:#5f594e; }
+
+/* Trampa para robots: fuera de la vista y del lector de pantalla; una persona nunca la llena. */
+.form-trap { position:absolute !important; left:-10000px; top:auto; width:1px; height:1px; overflow:hidden; }
+
+/* Ficha de bebida: versión y tamaño (menú V4) */
+.aps-variants { display:grid; gap:12px; margin:14px 0 4px; }
+.aps-variants[hidden] { display:none; }
+.aps-variant { margin:0; padding:0; border:0; display:flex; flex-wrap:wrap; gap:8px; }
+.aps-variant legend { width:100%; margin-bottom:6px; font:600 10px/1.2 var(--font-text); letter-spacing:.14em; text-transform:uppercase; color:#6b5d50; }
+.aps-variant-option { position:relative; display:inline-grid; gap:2px; min-height:44px; padding:9px 14px; border:1px solid #cbbba4; border-radius:3px; background:#f7f1e7; cursor:pointer; font:600 13px/1.2 var(--font-text); color:#2a2420; }
+.aps-variant-option small { font:400 11px/1.3 var(--font-text); color:#5f5246; }
+.aps-variant-option input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+.aps-variant-option:has(input:checked) { border-color:#22362e; background:#22362e; color:#f2eee6; }
+.aps-variant-option:has(input:checked) small { color:#d8cfc0; }
+.aps-variant-option:has(input:focus-visible) { outline:2px solid #b58c56; outline-offset:2px; }
+
+/* Contraste AA en la bolsa (antes #8b7865 sobre crema, 3.4:1). */
+.aof-item-index { color:#6b5d50; }
+.aof-recipe { color:#6b5d50; }
+.aof-under { color:#5f5246; }

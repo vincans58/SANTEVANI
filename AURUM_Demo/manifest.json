@@ -1,0 +1,90 @@
+{
+  "version": "V10.10",
+  "based_on": "AURUM_Experiencia_Web_V10_9_Mobile_Refinado.html",
+  "original_sha256": "f7ec18040f3ff2a35f32ca3199e4ba78c7114270b4a366b678e64114a6e462da",
+  "opening_seconds": 6,
+  "confirmation_animation": "CSS, 680ms, existing supplied wax seal photograph",
+  "files": [
+    {
+      "file": "Carpa_integrada_desktop.jpg",
+      "bytes": 87445,
+      "sha256": "f901709e2387b77ae925dc57409b2d16e2a1ae2fab26098079a2a717ada36769"
+    },
+    {
+      "file": "Carpa_integrada_mobile.jpg",
+      "bytes": 41085,
+      "sha256": "a2615f30d3b28b731b1cc4055ed37618d20d01c01bf87b6736fb64e11a7ac676"
+    },
+    {
+      "file": "Confirmacion_mobile.jpg",
+      "bytes": 32604,
+      "sha256": "1ee36255434b415790515f149c586bae36bd2b4986eeec070550df7b7cc9fed9"
+    },
+    {
+      "file": "Inicio_desktop.jpg",
+      "bytes": 87445,
+      "sha256": "f901709e2387b77ae925dc57409b2d16e2a1ae2fab26098079a2a717ada36769"
+    },
+    {
+      "file": "Inicio_mobile.jpg",
+      "bytes": 41085,
+      "sha256": "a2615f30d3b28b731b1cc4055ed37618d20d01c01bf87b6736fb64e11a7ac676"
+    },
+    {
+      "file": "LEEME.md",
+      "bytes": 3226,
+      "sha256": "5680fd45c17cc35d812f7522159c3804adf9ee2b5616fa22309f744b62d53145"
+    },
+    {
+      "file": "Verificacion_carpa.json",
+      "bytes": 614,
+      "sha256": "c6d1489411fa853150e09042dd3a2861b96ae7f92ec2dcaa31ffc798ec84e727"
+    },
+    {
+      "file": "Vista_previa.jpg",
+      "bytes": 87445,
+      "sha256": "f901709e2387b77ae925dc57409b2d16e2a1ae2fab26098079a2a717ada36769"
+    },
+    {
+      "file": "assets/aurum-apertura-desktop.mp4",
+      "bytes": 846419,
+      "sha256": "fd7592251b88333a5be142318d150c7036a514ba097714911033af267143a4b9"
+    },
+    {
+      "file": "assets/aurum-apertura-mobile.mp4",
+      "bytes": 365747,
+      "sha256": "92f480779a66ac85c6dd1ef61685f3e9e1cefe4a527ced4e2cc361865a5fae95"
+    },
+    {
+      "file": "assets/poster-desktop.webp",
+      "bytes": 104092,
+      "sha256": "ee5797b69f6534749f598e0d4c7be5e140eef158479417d69f2b977dfb1a5d80"
+    },
+    {
+      "file": "assets/poster-mobile.webp",
+      "bytes": 53002,
+      "sha256": "0c06f09e4c98e48fd0687329ff864f61cabe8aeef460694873113d5582a303c9"
+    },
+    {
+      "file": "assets/sello-confirmacion.jpg",
+      "bytes": 404498,
+      "sha256": "8fc792804483a10940d58762b5c903ca87e64761dec703eff93699390e6fc027"
+    },
+    {
+      "file": "aurum-v110.css",
+      "bytes": 10233,
+      "sha256": "ad203d69a28446637a6724f6ed70f487be56b802ce29ecb824fa4ad50ca30b11"
+    },
+    {
+      "file": "aurum-v110.js",
+      "bytes": 5660,
+      "sha256": "6981e372e542be5d8c86d8d9e8c37a8ded5d17b86a9a2fa06e68301a8c9a25e2"
+    },
+    {
+      "file": "index.html",
+      "bytes": 1130515,
+      "sha256": "315459a108417cfb7587ceed7ecf0dabe5a4ca21264bc1d1f156a58111a18338"
+    }
+  ],
+  "revision": "carpa-integrada-4"
+}

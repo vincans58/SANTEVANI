@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mostrador · AURUM</title>
+<link rel="preload" href="assets/fuentes/cormorant-garamond-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fuentes/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="fuentes.css?v=f4"><link rel="stylesheet" href="demo.css?v=v11-6">
+<script defer src="jsqr.js?v=1.4.0"></script><script defer src="demo.js?v=v11-6"></script><script defer src="acceso-panel.js?v=v11-6"></script><script defer src="opiniones-panel.js?v=v11-6"></script>
+<link rel="stylesheet" href="invitaciones.css?v=invitacion-2">
+<script defer src="consultas-panel.js?v=invitacion-2"></script>
+<body class="staff-panel">
+<header>
+  <a class="brand" href="/">AURUM <small>SPECIALTY COFFEE</small></a>
+  <a class="staff-nav" href="pedido.html">Pedido de prueba <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+  <div class="staff-intro">
+    <div>
+      <p class="eyebrow">RETIRO EN TIENDA</p>
+      <h1>Mostrador</h1>
+      <p id="panel-instructions">Marca el pedido como listo y escanea el QR para verificar el retiro.</p>
+    </div>
+    <span class="staff-mode">Modo de prueba</span>
+  </div>
+  <p id="panel-status" role="status"></p>
+  <section class="owner-locked" id="owner-locked" hidden aria-labelledby="access-title">
+    <h2 id="access-title">Mostrador privado</h2>
+    <p id="access-link-note">Abre tu enlace privado para recibir y entregar pedidos en este dispositivo.</p>
+    <form class="access-form" id="access-login" hidden novalidate>
+      <p>Entra con tu contraseña y el código de 6 dígitos de tu app autenticadora.</p>
+      <label for="access-password">Contraseña</label>
+      <input id="access-password" type="password" autocomplete="current-password" required>
+      <label for="access-code">Código de la app</label>
+      <input id="access-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+      <label for="access-device">Nombre de este dispositivo</label>
+      <input id="access-device" maxlength="40" placeholder="iPad del mostrador">
+      <button type="submit" class="order-action">Entrar</button>
+    </form>
+    <form class="access-form" id="access-setup" hidden novalidate>
+      <p>Configura el acceso una sola vez. Necesitas la clave inicial del servidor y una app autenticadora en tu teléfono (por ejemplo Google Authenticator, Microsoft Authenticator o 1Password).</p>
+      <div id="setup-step-key">
+        <label for="setup-key">Clave inicial del servidor</label>
+        <input id="setup-key" type="password" autocomplete="off" required>
+        <button type="button" class="order-action" id="setup-start">Continuar</button>
+      </div>
+      <div id="setup-step-app" hidden>
+        <p><strong>1.</strong> Escanea este código con tu app autenticadora.</p>
+        <img id="setup-qr" alt="Código QR para añadir AURUM Mostrador a tu app autenticadora" width="210" height="210">
+        <p class="access-secret">¿No puedes escanearlo? Escribe este código en la app: <code id="setup-secret"></code></p>
+        <p><strong>2.</strong> Crea tu contraseña y escribe el código que muestra la app.</p>
+        <label for="setup-password">Contraseña nueva (mínimo 12 caracteres)</label>
+        <input id="setup-password" type="password" autocomplete="new-password" minlength="12" required>
+        <label for="setup-password2">Repite la contraseña</label>
+        <input id="setup-password2" type="password" autocomplete="new-password" required>
+        <label for="setup-code">Código que muestra la app</label>
+        <input id="setup-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+        <label for="setup-device">Nombre de este dispositivo</label>
+        <input id="setup-device" maxlength="40" placeholder="iPad del mostrador">
+        <button type="submit" class="order-action">Activar acceso</button>
+      </div>
+    </form>
+    <p class="access-status" id="access-status" role="status" aria-live="polite"></p>
+  </section>
+  <div class="staff-session" id="staff-session" hidden>
+    <span>Tu mostrador está abierto</span>
+    <button class="secondary" id="owner-logout" type="button">Cerrar mostrador</button>
+  </div>
+  <div class="staff-layout" id="staff-layout" hidden>
+    <section class="staff-reader" aria-labelledby="reader">
+      <div class="reader-top">
+        <div class="reader-heading">
+          <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4m0 8v4a1 1 0 0 1-1 1h-4m-8 0H4a1 1 0 0 1-1-1v-4M7 7h3v3H7zm7 0h3v3h-3zm-7 7h3v3H7zm7 0h3v3m-3 0h1"/>
+          </svg>
+          <div>
+            <p class="eyebrow">LECTURA QR</p>
+            <h2 id="reader">Entregar pedido</h2>
+          </div>
+        </div>
+        <form id="scanner-input" hidden>
+          <label>Lector QR<input name="token" required autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Escanea el QR del comprobante"></label>
+        </form>
+      </div>
+      <div class="reader-tools">
+        <div id="scan-status" role="status" aria-atomic="true"></div>
+        <div id="candidate" hidden><p id="candidate-detail"></p><button id="deliver" type="button">Confirmar entrega</button></div>
+        <div class="reader-actions">
+          <button class="secondary" id="camera" type="button" aria-controls="video">Activar cámara</button>
+          <details id="image-options">
+            <summary>Cargar imagen</summary>
+            <label>Imagen del QR (PNG o JPG)<input id="image" type="file" accept="image/png,image/jpeg"></label>
+          </details>
+          <video id="video" autoplay muted playsinline hidden></video>
+          <button id="capture" type="button" hidden>Leer imagen de cámara</button>
+        </div>
+      </div>
+    </section>
+    <section class="staff-queue" aria-labelledby="queue">
+      <div class="section-header">
+        <div class="queue-heading"><h2 id="queue">Pedidos</h2><span class="queue-count" id="queue-count" hidden></span></div>
+        <button class="secondary" id="refresh" type="button">Actualizar</button>
+        <span class="queue-sync" id="queue-sync" hidden>Actualización automática</span>
+      </div>
+      <div id="orders"></div>
+      <p id="queue-status" role="status"></p>
+      <details id="scheduled-orders" class="scheduled-orders" hidden><summary>Programados más tarde <span id="scheduled-count" class="queue-count">0</span></summary><p class="scheduled-note">Pedidos con hora elegida a más de 30 minutos. Pasan solos a la cola cuando se acerque su hora.</p><div id="scheduled-list"></div></details><details id="order-history" hidden>
+        <summary>Pedidos cerrados <span class="queue-count" id="closed-count"></span></summary>
+        <div id="closed-orders"></div>
+      </details>
+    </section>
+  </div>
+<details id="devices-panel" class="interest-inbox" hidden><summary>Dispositivos con acceso <span id="devices-count" class="queue-count">0</span></summary><p class="interest-inbox-note">Cada dispositivo tiene su propia sesión: dura 7 días y se cierra sola tras 24 h sin uso. Si pierdes uno, revócalo aquí.</p><div id="devices-list"></div><button type="button" class="order-action secondary" id="devices-revoke-all">Cerrar sesión en todos los dispositivos</button><h3 class="devices-audit-title">Registro de accesos</h3><ol id="devices-audit" class="devices-audit"></ol><p id="devices-status" class="interest-inbox-status" role="status"></p></details><details id="feedback-inbox" class="interest-inbox" hidden><summary>Opiniones <span id="feedback-count" class="queue-count">0</span></summary><p class="interest-inbox-note">Una pregunta de un toque tras cada entrega. Muestra qué bebidas se volverían a pedir.</p><div id="feedback-summary"></div><div id="feedback-entries" class="interest-entries"></div><p id="feedback-status" class="interest-inbox-status" role="status"></p></details><details id="interest-inbox" class="interest-inbox" hidden><summary>Club y eventos <span id="interest-count" class="queue-count">0</span></summary><p class="interest-inbox-note">Registros de demostración guardados en este equipo. No se han enviado correos ni confirmado reservas.</p><div class="interest-inbox-toolbar"><button type="button" id="interest-refresh" class="secondary">Actualizar consultas</button><span id="interest-inbox-status" role="status"></span></div><div id="interest-entries"></div></details>
+</main>
+</body>
+</html>

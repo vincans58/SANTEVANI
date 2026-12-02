@@ -1,0 +1,250 @@
+/* AURUM V10.10: opening and confirmation integration on the V10.9 prototype. */
+.aurum-v110{--aurum-nav-height:76px;--aurum-awning-height:25px;--aurum-awning-width:92px;--aurum-awning-gap:0px;--aurum-masthead-height:calc(var(--aurum-nav-height) + var(--aurum-awning-height) + var(--aurum-awning-gap));--aurum-canopy:#622b36;--aurum-canopy-shadow:#35242a;}
+/* The navigation and scalloped edge form one canopy above the film. */
+.aurum-v110 .site-header{height:var(--aurum-masthead-height);padding-bottom:var(--aurum-awning-gap);overflow:hidden;background:var(--aurum-canopy);}
+.aurum-v110 .nav.aurum-editorial-nav{height:var(--aurum-nav-height);}
+.aurum-v110 .site-header>.scallop{position:relative;display:block;top:auto;right:auto;bottom:auto;left:auto;height:var(--aurum-awning-height);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2292%22%20height%3D%2233%22%20viewBox%3D%220%200%2092%2033%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%200H92V9C69%209%2072%2030%2046%2030C20%2030%2023%209%200%209Z%22%20fill%3D%22%23622b36%22%2F%3E%3Cpath%20d%3D%22M0%209C23%209%2020%2030%2046%2030C72%2030%2069%209%2092%209%22%20fill%3D%22none%22%20stroke%3D%22%23d4ba94%22%20stroke-width%3D%221.25%22%2F%3E%3C%2Fsvg%3E");background-size:var(--aurum-awning-width) var(--aurum-awning-height);background-color:var(--aurum-canopy-shadow);opacity:1;margin:0;filter:none;z-index:0;}
+.aurum-v110 .aurum-opening-v110{position:relative;height:calc(100svh - var(--aurum-masthead-height));min-height:440px;isolation:isolate;overflow:hidden;background:#181a15;color:#f4ead9;}
+.aurum-film-stage{position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;}
+.aurum-film-stage::before{content:"";position:absolute;inset:0 0 auto;height:72px;background:linear-gradient(180deg,var(--aurum-canopy-shadow) 0%,rgba(53,36,42,.72) 12%,rgba(98,43,54,.16) 58%,transparent 100%);z-index:0;pointer-events:none;}
+.aurum-film-poster,.aurum-film-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3;}
+.aurum-film-poster img{width:100%;height:100%;object-fit:cover;object-position:center;}
+.aurum-film-video{opacity:0;}.aurum-film-stage[data-video-visible="true"] .aurum-film-video{opacity:1;}
+.aurum-film-shade{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#0a110db3 0%,#0a110d40 40%,transparent 69%),linear-gradient(0deg,#0a110d55,transparent 25%);}
+.aurum-film-copy{position:absolute;z-index:1;left:6.5%;top:47%;transform:translateY(-50%);width:43%;max-width:650px;}
+.aurum-film-copy h1{font:400 clamp(49px,6.4vw,106px)/.98 var(--font-display);letter-spacing:-.04em;margin:0;text-wrap:balance;color:#f4ead9;}
+.aurum-film-copy[data-scene="2"] h1{font-size:clamp(65px,8.1vw,138px);letter-spacing:.045em;line-height:1;}
+.aurum-film-tagline{font:400 clamp(17px,1.7vw,25px)/1.35 var(--font-display);margin:19px 0 0;color:#eadfcf;}
+.aurum-film-tagline[hidden]{display:none;}
+.aurum-film-menu{position:absolute;bottom:7%;right:6.5%;display:flex;justify-content:space-between;align-items:center;gap:34px;min-height:47px;padding:15px 20px;background:#eee7db;color:#262821;border:1px solid #eee7db;font:500 10px/1.2 var(--font-text);letter-spacing:.17em;text-transform:uppercase;transition:background .18s,color .18s;}
+.aurum-film-menu:hover{background:#fff6e7;}.aurum-film-menu svg{width:19px;height:19px;flex:none;}
+.aurum-film-tools{position:absolute;left:6.5%;bottom:7%;display:flex;align-items:center;gap:12px;color:#efe4d3;}
+.aurum-film-control{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #e6d6ba80;border-radius:50%;background:#14161136;color:inherit;padding:0;}
+.aurum-film-control:hover{background:#eee7db;color:#23271f;}.aurum-film-control svg{width:16px;height:16px;}
+.aurum-film-control .film-pause{display:none;}.aurum-film-control[data-playing="true"] .film-play{display:none;}.aurum-film-control[data-playing="true"] .film-pause{display:block;}
+.aurum-film-progress{width:76px;height:1px;background:#f1e0c847;overflow:hidden;}.aurum-film-progress span{display:block;height:100%;background:#eedcc0;transform:scaleX(0);transform-origin:left;}
+.aurum-film-index{font:400 8px/1 var(--font-text);letter-spacing:.17em;margin-left:3px;}
+.aurum-v110 .aurum-lifestyle{position:relative;z-index:1;}
+@media(max-width:740px){
+ .aurum-v110{--aurum-nav-height:67px;--aurum-awning-height:22px;--aurum-awning-width:76px;--aurum-awning-gap:0px;}
+ .aurum-v110 .aurum-opening-v110{height:min(calc(100svh - var(--aurum-masthead-height)),177.7778vw);min-height:0;}
+ .aurum-film-shade{background:linear-gradient(180deg,#0b160d78,transparent 32%,transparent 73%,#0b160d66);}
+ .aurum-film-stage::before{height:46px;}
+ .aurum-film-copy{left:7%;top:4.6%;width:86%;max-width:none;transform:none;}
+ .aurum-film-copy h1{font-size:clamp(36px,10.7vw,59px);line-height:1.02;letter-spacing:-.035em;max-width:360px;}
+ .aurum-film-copy[data-scene="2"] h1{font-size:clamp(43px,12vw,68px);letter-spacing:.035em;}
+ .aurum-film-tagline{font-size:clamp(13px,3.4vw,17px);margin-top:6px;}
+ .aurum-film-menu{left:7%;right:7%;bottom:6.7%;min-height:45px;padding:13px 17px;gap:20px;font-size:9px;letter-spacing:.16em;}
+ .aurum-film-tools{left:7%;right:7%;bottom:1.2%;gap:10px;min-height:32px;}
+ .aurum-film-control{min-width:32px;min-height:32px;border:0;background:#14161120;}
+ .aurum-film-control svg{width:14px;height:14px;}.aurum-film-progress{width:52px;}.aurum-film-index{margin-left:auto;font-size:7px;}
+}
+@media(max-width:380px){.aurum-film-copy{top:4.6%;}.aurum-film-copy h1{font-size:36px;}.aurum-film-copy[data-scene="2"] h1{font-size:43px;}.aurum-film-tagline{font-size:13px;}}
+@media(max-width:740px) and (min-aspect-ratio:3/4){.aurum-film-video,.aurum-film-poster img{object-position:61% center;}}
+@media(prefers-reduced-motion:reduce){.aurum-film-video{transition:none;}.aurum-film-menu{transition:none;}}
+
+/* Selection confirmation */
+#bag .aurum-seal-confirmation {
+  padding: 1px 0 9px;
+  text-align: left;
+  color: #23372d;
+}
+#bag .aurum-seal-confirmation[hidden] { display: none !important; }
+#bag .aurum-seal-copy strong {
+  display: block;
+  font: 400 30px/1.02 var(--font-display);
+  letter-spacing: -.035em;
+  color: #23372d;
+}
+#bag .aurum-seal-copy p {
+  max-width: none;
+  margin: 7px 0 0;
+  font: 400 11px/1.35 var(--font-text);
+  color: #6b5d4e;
+}
+#bag .aurum-seal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 7px;
+}
+#bag .aurum-seal-actions button {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 8px 6px;
+  margin: 0;
+  border: 1px solid #b9a78d;
+  background: transparent;
+  color: #23372d;
+  text-align: center;
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 500 10px/1.25 var(--font-text);
+  cursor: pointer;
+}
+#bag .aurum-seal-actions #aurum-confirm-edit {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#bag .aurum-seal-actions button:hover { background: #dcccaf66; }
+#bag .aurum-seal-actions button:focus-visible {
+  outline: 2px solid #86653f;
+  outline-offset: 2px;
+}
+#bag .aurum-seal-confirmation .aurum-copy-feedback {
+  margin: 5px 0 0;
+  min-height: 0;
+  font: 400 10px/1.35 var(--font-text);
+  color: #4a594c;
+}
+#bag .aurum-seal-confirmation .aurum-copy-feedback:empty { display: none; }
+@media (max-width: 720px) {
+  #bag .aurum-seal-confirmation { padding-bottom: 5px; }
+  #bag .aurum-seal-copy strong { font-size: 28px; }
+  #bag .aurum-seal-copy p { margin-top: 6px; font-size: 10px; line-height: 1.35; }
+  #bag .aurum-seal-actions { margin-top: 5px; gap: 6px; }
+  #bag .aurum-seal-actions button { font-size: 10px; }
+  /* The existing folio body remains independently scrollable. Cap the footer
+     while showing confirmation so that small phones retain access to both
+     selection and actions, even with large text or clipboard feedback. */
+  #bag .aof-bottom:has(.aurum-seal-confirmation:not([hidden])) {
+    max-height: min(44dvh, 340px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 360px) {
+  #bag .aurum-seal-copy strong { font-size: 26px; }
+}
+
+.aurum-seal-screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff5e7;
+  background: radial-gradient(ellipse at 54% 34%, #d4b794, #998065 73%, #514032);
+}
+.aurum-seal-screen[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.aurum-seal-stage {
+  --press-duration: 2.65s;
+  position: relative;
+  width: min(112vw, 108dvh);
+  aspect-ratio: 1;
+}
+.aurum-seal-impression {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: radial-gradient(circle closest-side, #000 85%, transparent);
+}
+.aurum-seal-wax {
+  position: absolute;
+  inset: 19% 18% 19% 18%;
+  background: radial-gradient(ellipse at 42% 32%, #993e2d, #67231b 54%, #40120f 90%);
+  mask-image: radial-gradient(ellipse closest-side, #000 78%, transparent);
+  opacity: 0;
+}
+.aurum-seal-stage::after {
+  content: "";
+  position: absolute;
+  inset: 22% 19% 19%;
+  border-radius: 50%;
+  background: #280e09;
+  filter: blur(9px);
+  opacity: 0;
+}
+.aurum-seal-stamp {
+  position: absolute;
+  z-index: 1;
+  /* The die spans 48% of its image. Match it to the 60% wax ring. */
+  top: -43%;
+  left: -11.4%;
+  width: 126%;
+  height: auto;
+  max-width: none;
+  filter: drop-shadow(-7px 6px 7px #30120e50);
+  opacity: 0;
+}
+.aurum-seal-screen[open] .aurum-seal-stamp {
+  animation: aurum-stamp-press var(--press-duration) both;
+}
+.aurum-seal-screen[open] .aurum-seal-wax {
+  animation: aurum-wax-reveal var(--press-duration) both;
+}
+.aurum-seal-screen[open] .aurum-seal-stage::after {
+  animation: aurum-contact-shadow var(--press-duration) both;
+}
+@keyframes aurum-stamp-press {
+  0% {
+    opacity: 1;
+    transform: translateY(-108%);
+    animation-timing-function: cubic-bezier(.38, .05, .75, .7);
+  }
+  36%, 51% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-21%);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-108%);
+  }
+}
+@keyframes aurum-wax-reveal {
+  0%, 56% { opacity: 1; }
+  70%, 100% { opacity: 0; }
+}
+@keyframes aurum-contact-shadow {
+  0%, 21% { opacity: 0; transform: scale(1.14); }
+  39%, 51% { opacity: .52; transform: scale(1); }
+  67%, 100% { opacity: 0; transform: scale(1.18); }
+}
+.aurum-seal-wordmark, .aurum-seal-screen form {
+  z-index: 2;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.aurum-seal-wordmark {
+  top: max(20px, env(safe-area-inset-top));
+  padding-left: .34em;
+  font: 400 clamp(17px, 3vw, 28px)/1 var(--font-display);
+  letter-spacing: .34em;
+  text-shadow: 0 1px 12px #301b17;
+}
+.aurum-seal-screen form { bottom: max(18px, env(safe-area-inset-bottom)); }
+.aurum-seal-screen button {
+  min-height: 44px;
+  padding: 8px 21px;
+  border: 1px solid #dfc5a0;
+  border-radius: 999px;
+  background: #421b22;
+  color: inherit;
+  font: 500 13px/1.25 var(--font-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.aurum-seal-screen button:focus-visible {
+  outline: 2px solid #fff5e7;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurum-seal-screen[open] :is(.aurum-seal-stamp, .aurum-seal-wax),
+  .aurum-seal-screen[open] .aurum-seal-stage::after { animation: none; }
+}

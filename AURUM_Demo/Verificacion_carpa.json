@@ -1,0 +1,30 @@
+{
+  "revision": "carpa-integrada-4",
+  "desktop": {
+    "viewport": [
+      1280,
+      720
+    ],
+    "header_height": 101,
+    "awning_height": 25,
+    "hero_top": 101,
+    "visible_clearance": 0,
+    "video_error": null
+  },
+  "mobile": {
+    "viewport": [
+      390,
+      844
+    ],
+    "header_height": 89,
+    "awning_height": 22,
+    "hero_top": 89,
+    "visible_clearance": 0,
+    "horizontal_overflow": false,
+    "video_error": null
+  },
+  "shared_canopy_color": "#622b36",
+  "complete_rounded_edge_visible": true,
+  "continuous_gold_line": true,
+  "transition": "short warm shadow fading into video"
+}

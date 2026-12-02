@@ -1,0 +1,21 @@
+# Servidor + proxy HTTPS en una sola máquina. Uso: docker compose --env-file .env up -d
+services:
+  aurum:
+    build: ..
+    env_file: ../.env
+    environment:
+      AURUM_MODO: produccion
+    volumes:
+      - datos:/datos
+    restart: unless-stopped
+  caddy:
+    image: caddy:2.8
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [aurum]
+    restart: unless-stopped
+volumes:
+  datos:
+  caddy:

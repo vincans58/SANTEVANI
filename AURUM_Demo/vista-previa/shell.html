@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AURUM · Vista previa</title>
+<style>
+:root{--pv-bg:#efe9df;--pv-bar:#622b36;--pv-bar-ink:#f2eee6;--pv-ink:#2a2420;--pv-muted:#6a6157;--pv-frame:#d6cab8;--pv-pane:#fffbf4;
+  color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pv-bg:#1b1917;--pv-bar:#4a1f28;--pv-bar-ink:#f2eee6;--pv-ink:#efe9df;--pv-muted:#b9b0a4;--pv-frame:#3a342f;--pv-pane:#24211e;color-scheme:dark}}
+:root[data-theme="dark"]{--pv-bg:#1b1917;--pv-bar:#4a1f28;--pv-bar-ink:#f2eee6;--pv-ink:#efe9df;--pv-muted:#b9b0a4;--pv-frame:#3a342f;--pv-pane:#24211e;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{display:flex;flex-direction:column;background:var(--pv-bg);color:var(--pv-ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.pv-bar{flex:none;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px clamp(12px,3vw,24px);background:var(--pv-bar);color:var(--pv-bar-ink)}
+.pv-brand{font:400 17px/1 Baskerville,"Times New Roman",Georgia,serif;letter-spacing:.18em}
+.pv-note{margin:0;font-size:12px;opacity:.85;flex:1 1 220px}
+.pv-tabs{display:flex;border:1px solid rgba(242,238,230,.45);border-radius:6px;overflow:hidden}
+.pv-tabs button,.pv-reset{min-height:36px;padding:6px 14px;border:0;background:none;color:inherit;font:600 13px/1 inherit;cursor:pointer}
+.pv-tabs button+button{border-left:1px solid rgba(242,238,230,.35)}
+.pv-tabs button[aria-pressed="true"]{background:var(--pv-bar-ink);color:var(--pv-bar)}
+.pv-reset{border:1px solid rgba(242,238,230,.45);border-radius:6px}
+button:focus-visible{outline:2px solid #d4ba94;outline-offset:2px}
+.pv-stage{flex:1;min-height:0;display:grid;gap:14px;padding:14px clamp(10px,2vw,18px)}
+.pv-pane{min-height:0;display:flex;flex-direction:column;gap:6px}
+.pv-label{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pv-muted)}
+.pv-pane iframe{flex:1;width:100%;min-height:0;border:1px solid var(--pv-frame);border-radius:10px;background:var(--pv-pane)}
+.pv-stage[data-view="ambos"]{grid-template-columns:minmax(360px,420px) minmax(0,1fr)}
+.pv-stage[data-view="cliente"] .pv-counter,.pv-stage[data-view="mostrador"] .pv-client{display:none}
+.pv-stage[data-view="cliente"] .pv-label,.pv-stage[data-view="mostrador"] .pv-label{display:none}
+@media (max-width:640px){.pv-note{display:none}.pv-bar{gap:10px}}
+@media (max-width:999px){.pv-both{display:none}.pv-stage{padding:0;gap:0}.pv-pane iframe{border:0;border-radius:0}}
+</style>
+</head>
+<body>
+<header class="pv-bar">
+  <span class="pv-brand">AURUM</span>
+  <p class="pv-note">Vista previa: el servidor está simulado en este navegador. Los pedidos no salen de tu dispositivo.</p>
+  <div class="pv-tabs" role="group" aria-label="Qué mostrar">
+    <button type="button" data-view="cliente">Cliente</button>
+    <button type="button" data-view="mostrador">Mostrador</button>
+    <button type="button" data-view="ambos" class="pv-both">Ambos</button>
+  </div>
+  <button type="button" class="pv-reset" id="pv-reset">Reiniciar demo</button>
+</header>
+<main class="pv-stage" id="pv-stage">
+  <section class="pv-pane pv-client"><p class="pv-label">Cliente · teléfono</p><iframe data-pane="cliente" title="AURUM, vista del cliente"></iframe></section>
+  <section class="pv-pane pv-counter"><p class="pv-label">Mostrador · AURUM</p><iframe data-pane="mostrador" title="AURUM, mostrador"></iframe></section>
+</main>
+<script>
+/*QRLIB*/
+</script>
+<script>
+/*MOCK*/
+</script>
+<script>
+/*DATA*/
+(() => {
+  'use strict';
+  // En la vista previa el cliente empieza en español; el botón ES/EN sigue disponible.
+  try { if (!localStorage.getItem('aurum.language')) localStorage.setItem('aurum.language', 'es'); } catch {}
+  const frames = Object.fromEntries([...document.querySelectorAll('iframe[data-pane]')].map(f => [f.dataset.pane, f]));
+  const START = {cliente: {path: '/', hash: ''}, mostrador: {path: '/panel.html', hash: ''}};
+  const routes = {};
+  for (const pane of Object.keys(frames)) {
+    try { routes[pane] = JSON.parse(sessionStorage.getItem('aurum.preview.route.' + pane)) || {...START[pane]}; }
+    catch { routes[pane] = {...START[pane]}; }
+  }
+  const assetRef = /assets\/[A-Za-z0-9@._\/-]+/g;
+  const withAssets = text => text.replace(assetRef, ref => ASSETS[ref] || ref);
+  function remember(pane) { try { sessionStorage.setItem('aurum.preview.route.' + pane, JSON.stringify(routes[pane])); } catch {} }
+  function render(pane) {
+    const route = routes[pane];
+    const page = PAGES[route.path] || PAGES['/'];
+    frames[pane].srcdoc = withAssets(page).replace('%%AURUM_BOOT%%', BOOT);
+  }
+  window.AurumPreview = {
+    api(url, method, body) {
+      const result = AurumMock.handle(url, method, body);
+      return {status: result.status, text: withAssets(JSON.stringify(result.body))};
+    },
+    go(pane, path, hash = '') {
+      if (path === '/index.html' || !PAGES[path]) path = '/';
+      routes[pane] = {path, hash}; remember(pane); render(pane);
+    },
+    pathOf: pane => routes[pane].path,
+    hashOf: pane => routes[pane].hash,
+    setHash(pane, hash) { routes[pane].hash = hash; remember(pane); },
+    ics: key => AurumMock.calendar(key),
+    qr(path) {
+      const token = AurumMock.tokenFromQR(path);
+      if (!token) return '';
+      const code = qrcode(0, 'M'); code.addData(token); code.make();
+      return code.createDataURL(8, 4);
+    }
+  };
+  const stage = document.getElementById('pv-stage');
+  const wide = matchMedia('(min-width:1000px)');
+  function setView(view) {
+    if (view === 'ambos' && !wide.matches) view = 'cliente';
+    stage.dataset.view = view;
+    for (const button of document.querySelectorAll('.pv-tabs button')) button.setAttribute('aria-pressed', String(button.dataset.view === view));
+  }
+  document.querySelector('.pv-tabs').addEventListener('click', event => {
+    const button = event.target.closest('button[data-view]'); if (button) setView(button.dataset.view);
+  });
+  wide.addEventListener('change', () => setView(wide.matches ? 'ambos' : (stage.dataset.view === 'mostrador' ? 'mostrador' : 'cliente')));
+  document.getElementById('pv-reset').addEventListener('click', () => {
+    AurumMock.reset();
+    for (const key of Object.keys(localStorage)) if (key.startsWith('aurum.')) localStorage.removeItem(key);
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith('aurum.')) sessionStorage.removeItem(key);
+    for (const pane of Object.keys(frames)) { routes[pane] = {...START[pane]}; render(pane); }
+  });
+  setView(wide.matches ? 'ambos' : 'cliente');
+  for (const pane of Object.keys(frames)) render(pane);
+})();
+</script>
+</body>
+</html>

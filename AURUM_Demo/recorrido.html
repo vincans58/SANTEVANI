@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorrido del pedido y pase · AURUM</title>
+<link rel="stylesheet" href="demo.css?v=cliente-2">
+<script defer src="demo.js?v=cliente-2"></script>
+<body class="journey-demo">
+<header><a class="brand" href="/">AURUM <small>SPECIALTY COFFEE</small></a><span class="journey-mode">Demo local</span></header>
+<main>
+  <div class="journey-intro"><p class="eyebrow">PEDIDO · PASE · RETIRO</p><h1>Un pedido, de principio a fin.</h1><p>Crea un pedido de prueba, márcalo como Listo y lee el QR al entregarlo.</p></div>
+  <ol class="journey-progress" id="journey-progress" aria-label="Recorrido del pedido">
+    <li data-step="1" aria-current="step"><span>1</span>Elegir</li><li data-step="2"><span>2</span>Recibido</li><li data-step="3"><span>3</span>Listo</li><li data-step="4"><span>4</span>Entregado</li>
+  </ol>
+  <nav class="journey-roles" aria-label="Vistas de la prueba"><a href="#customer-section">Ver mi pase</a><a href="#operator-section">Ir al mostrador</a></nav>
+  <div class="journey-layout">
+    <section id="customer-section" class="journey-customer" aria-labelledby="customer-title">
+      <p class="eyebrow">VISTA DEL CLIENTE</p><h2 id="customer-title">Tu pedido y tu pase</h2>
+      <p id="payment-intro">Importes y pedidos de prueba.</p>
+      <div class="layout">
+        <section aria-labelledby="selection">
+          <h2 id="selection">Elige tu bebida</h2>
+          <form id="register">
+            <label>Bebida<select name="bebida"><option>Mont Blanc</option><option>Espresso</option><option>Flat White</option></select></label>
+            <label>Cantidad<input name="cantidad" type="number" min="1" max="8" value="1" required></label>
+            <button>Confirmar pedido de prueba</button><button type="button" class="secondary" id="new-order" hidden>Crear otro pedido</button>
+          </form>
+          <p id="notice" role="status"></p>
+        </section>
+        <section id="receipt" hidden aria-labelledby="receipt-title">
+          <div class="receipt-order">
+            <p class="eyebrow">PEDIDO CONFIRMADO</p><h2 id="receipt-title" tabindex="-1"></h2>
+            <span class="badge" id="receipt-state"></span>
+            <p id="receipt-detail" class="hint"></p>
+            <dl class="receipt-items"><dt id="receipt-item"></dt><dd id="receipt-total"></dd></dl>
+            <p id="receipt-adjustment" hidden></p><p id="receipt-refunds" role="status" hidden></p>
+            <button type="button" class="secondary" id="receipt-refresh" hidden>Actualizar estado</button>
+            <p class="journey-notice" id="receipt-ready" role="status" hidden></p>
+          </div>
+      <div class="receipt-pickup" id="receipt-pickup">
+        <p class="pass-preview-label">Vista del pase de retiro</p>
+        <article class="pickup-pass" id="pickup-pass" aria-label="Pase de retiro AURUM">
+          <div class="pass-cap">
+            <div class="pass-brand"><span class="pass-goat" aria-hidden="true"></span><span>AURUM<small>CLUB</small></span></div>
+            <div class="pass-order"><span>PEDIDO</span><strong id="pass-reference"></strong></div>
+          </div>
+          <div id="pass-front" class="pass-front">
+            <img class="pass-seal" src="assets/wallet-seal.svg" alt="" width="240" height="240">
+            <div class="pass-state-block"><p id="pass-state-label">PEDIDO RECIBIDO</p><h3 id="pass-state"></h3></div>
+            <div class="pass-item"><span>BEBIDA</span><strong id="pass-item"></strong></div>
+            <div class="pass-code"><img id="qr" alt="Código QR de retiro"><strong id="pass-code-reference"></strong></div>
+            <p class="pass-instruction" id="pass-instruction">Muestra este QR al recoger.</p>
+          </div>
+          <div class="pass-detail-view" id="pass-detail-view" hidden>
+            <h3>Detalles del pedido</h3>
+            <dl><dt>Pedido</dt><dd id="pass-detail-reference"></dd><dt>Bebida</dt><dd id="pass-detail-item"></dd><dt>Importe de prueba</dt><dd id="pass-detail-total"></dd><dt>Creado</dt><dd id="pass-detail-created"></dd><dt>Listo</dt><dd id="pass-detail-ready"></dd><dt>Entregado</dt><dd id="pass-detail-delivered"></dd></dl>
+          </div>
+          <button type="button" class="pass-details-button" id="pass-details-toggle" aria-expanded="false" aria-controls="pass-detail-view">Ver detalles <span aria-hidden="true">↗</span></button>
+        </article>
+        <div class="pass-actions">
+        <a class="download wallet-link" id="wallet-pass" hidden>Añadir a Apple Wallet</a>
+        <a class="download" id="download" download>Guardar QR</a>
+        </div>
+      </div>
+        </section>
+      </div>
+    </section>
+    <section id="operator-section" class="staff-panel journey-owner" aria-labelledby="operator-title">
+      <p class="eyebrow">TU MOSTRADOR</p><h2 id="operator-title">Recibir y entregar</h2>
+      <p id="panel-instructions">Toca Listo al terminar la bebida.</p>
+      <p id="panel-status" role="status"></p>
+      <div id="owner-locked" hidden><p>Abre tu enlace privado.</p></div>
+      <div class="staff-session" id="staff-session" hidden><span>Mostrador abierto</span><button id="owner-logout" type="button">Cerrar mostrador</button></div>
+      <div class="staff-layout" id="staff-layout" hidden>
+        <section class="staff-queue" aria-labelledby="queue">
+          <div class="section-header"><div class="queue-heading"><h2 id="queue">Pedidos activos</h2><span class="queue-count" id="queue-count" hidden></span></div><button id="refresh" class="secondary" type="button">Actualizar</button><span class="queue-sync" id="queue-sync" hidden>Actualización automática</span></div>
+          <div id="orders"></div><p id="queue-status" role="status"></p>
+          <details id="order-history" hidden><summary>Pedidos cerrados <span class="queue-count" id="closed-count"></span></summary><div id="closed-orders"></div></details>
+        </section>
+        <section class="staff-reader" aria-labelledby="reader">
+          <div class="reader-top"><h2 id="reader">Entregar el pedido</h2><p class="reader-demo-copy">Este botón lee la imagen del QR que aparece en el pase.</p><button type="button" id="demo-scan" disabled>Escanear QR del pase</button>
+            <form id="scanner-input" hidden><label>Lector QR<input name="token" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="También puedes usar tu lector"></label></form>
+          </div>
+          <div class="reader-tools">
+            <div id="scan-status" role="status" aria-atomic="true"></div>
+            <div id="candidate" hidden><p id="candidate-detail"></p><button id="deliver" type="button">Confirmar entrega</button></div>
+            <details class="journey-reader-options"><summary>Usar cámara o una imagen</summary><div class="reader-actions">
+              <button class="secondary" id="camera" type="button">Activar cámara</button><details id="image-options"><summary>Cargar imagen</summary><label>Imagen del QR<input id="image" type="file" accept="image/png,image/jpeg"></label></details>
+              <video id="video" autoplay muted playsinline hidden></video><button id="capture" type="button" hidden>Leer imagen de cámara</button>
+            </div></details>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+  <p class="journey-footnote">Vista previa del pase. El guardado en Apple Wallet y los avisos en el iPhone se activarán con el certificado y el servicio de Apple.</p>
+</main>
+</body>
+</html>

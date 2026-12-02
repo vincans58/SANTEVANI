@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido simulado · AURUM</title>
+<link rel="stylesheet" href="aurum-v110.css?v=cuno-diametro-6">
+<link rel="stylesheet" href="demo.css?v=cliente-2">
+<script defer src="demo.js?v=cliente-2"></script>
+<header><a class="brand" href="/">AURUM <small>SPECIALTY COFFEE</small></a><a href="/">Ver carta</a></header>
+<main>
+  <p class="eyebrow">V10.10 · DEMO LOCAL</p>
+  <h1>Tu pedido de prueba</h1>
+  <p id="payment-intro">Simula un pedido y guarda su código de retiro para probar la entrega.</p>
+  <div class="layout">
+    <section aria-labelledby="selection">
+      <h2 id="selection">Selección de prueba</h2>
+      <form id="register">
+        <label>Bebida<select name="bebida"><option>Mont Blanc</option><option>Espresso</option><option>Flat White</option></select></label>
+        <label>Cantidad<input name="cantidad" type="number" min="1" max="8" value="1" required></label>
+        <button>Registrar pedido simulado</button>
+        <button type="button" class="secondary" id="new-order" hidden>Preparar otro pedido</button>
+      </form>
+      <p id="notice" role="status"></p>
+    </section>
+    <section id="receipt" hidden aria-labelledby="receipt-title">
+      <div class="receipt-order">
+        <p class="eyebrow">AURUM · COMPROBANTE DE PEDIDO</p>
+        <h2 id="receipt-title" tabindex="-1"></h2>
+        <span class="badge" id="receipt-state"></span>
+        <p id="receipt-ready" role="status" hidden></p>
+        <p id="receipt-detail" class="hint"></p>
+        <dl class="receipt-items">
+          <dt id="receipt-item"></dt><dd id="receipt-total"></dd>
+        </dl>
+        <p id="receipt-adjustment" hidden></p>
+        <p id="receipt-refunds" role="status" hidden></p>
+        <button type="button" class="secondary" id="receipt-refresh" hidden>Actualizar estado</button>
+      </div>
+      <div class="receipt-pickup" id="receipt-pickup">
+        <p class="pass-preview-label">Vista del pase de retiro</p>
+        <article class="pickup-pass" id="pickup-pass" aria-label="Pase de retiro AURUM">
+          <div class="pass-cap">
+            <div class="pass-brand"><span class="pass-goat" aria-hidden="true"></span><span>AURUM<small>CLUB</small></span></div>
+            <div class="pass-order"><span>PEDIDO</span><strong id="pass-reference"></strong></div>
+          </div>
+          <div id="pass-front" class="pass-front">
+            <img class="pass-seal" src="assets/wallet-seal.svg" alt="" width="240" height="240">
+            <div class="pass-state-block"><p id="pass-state-label">PEDIDO RECIBIDO</p><h3 id="pass-state"></h3></div>
+            <div class="pass-item"><span>BEBIDA</span><strong id="pass-item"></strong></div>
+            <div class="pass-code"><img id="qr" alt="Código QR de retiro"><strong id="pass-code-reference"></strong></div>
+            <p class="pass-instruction" id="pass-instruction">Muestra este QR al recoger.</p>
+          </div>
+          <div class="pass-detail-view" id="pass-detail-view" hidden>
+            <h3>Detalles del pedido</h3>
+            <dl><dt>Pedido</dt><dd id="pass-detail-reference"></dd><dt>Bebida</dt><dd id="pass-detail-item"></dd><dt>Importe de prueba</dt><dd id="pass-detail-total"></dd><dt>Creado</dt><dd id="pass-detail-created"></dd><dt>Listo</dt><dd id="pass-detail-ready"></dd><dt>Entregado</dt><dd id="pass-detail-delivered"></dd></dl>
+          </div>
+          <button type="button" class="pass-details-button" id="pass-details-toggle" aria-expanded="false" aria-controls="pass-detail-view">Ver detalles <span aria-hidden="true">↗</span></button>
+        </article>
+        <div class="pass-actions">
+        <a class="download wallet-link" id="wallet-pass" hidden>Añadir a Apple Wallet</a>
+        <a class="download" id="download" download>Guardar QR</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog class="aurum-seal-screen" id="aurum-seal-screen" aria-label="Pago de prueba confirmado">
+  <div class="aurum-seal-stage" aria-hidden="true">
+    <img class="aurum-seal-impression" src="assets/sello-confirmacion.jpg" alt="" width="1254" height="1254">
+    <span class="aurum-seal-wax"></span>
+    <img class="aurum-seal-stamp" src="assets/cuno-vista-superior.png" alt="" width="960" height="960">
+  </div>
+  <span class="aurum-seal-wordmark" aria-hidden="true">AURUM</span>
+  <form method="dialog">
+    <button type="submit" autofocus>Ver comprobante</button>
+  </form>
+</dialog>
+</html>

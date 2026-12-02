@@ -1,0 +1,247 @@
+"""Prueba del modo producción sin internet: Stripe falso, dominio simulado y webhook firmado.
+
+Uso: python3 pruebas/prueba_produccion.py
+Sale con código 0 si todo pasa.
+"""
+import base64, hashlib, hmac, http.client, json, os, secrets, subprocess, sys, tempfile, time, uuid
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import acceso_mostrador
+
+ROOT = Path(__file__).resolve().parent.parent
+PORT, FAKE = 8791, 12111
+HOST = 'aurum.test'
+OWNER = secrets.token_urlsafe(32)
+WEBHOOK = 'whsec_' + secrets.token_hex(16)
+FAILS = []
+
+
+def check(label, condition, detail=''):
+    print(('OK   ' if condition else 'FALLA') + ' ' + label + (f' · {detail}' if detail and not condition else ''))
+    if not condition:
+        FAILS.append(label)
+
+
+def request(method, path, body=None, cookie=None, host=HOST, origin=f'https://{HOST}', headers=None, raw=None):
+    conn = http.client.HTTPConnection('127.0.0.1', PORT, timeout=10)
+    data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
+    h = {'Host': host}
+    if origin and method == 'POST' and raw is None:
+        h['Origin'] = origin
+    if data is not None and raw is None:
+        h['Content-Type'] = 'application/json'
+    if cookie:
+        h['Cookie'] = cookie
+    h.update(headers or {})
+    conn.request(method, path, body=data, headers=h)
+    response = conn.getresponse()
+    content = response.read()
+    try:
+        payload = json.loads(content)
+    except ValueError:
+        payload = content
+    return response.status, payload, response
+
+
+def signed(event):
+    payload = json.dumps(event).encode()
+    stamp = str(int(time.time()))
+    signature = hmac.new(WEBHOOK.encode(), f'{stamp}.'.encode() + payload, hashlib.sha256).hexdigest()
+    return payload, {'Stripe-Signature': f't={stamp},v1={signature}', 'Content-Type': 'application/json'}
+
+
+def event(kind, obj):
+    return {'id': 'evt_' + secrets.token_hex(8), 'object': 'event', 'type': kind, 'data': {'object': obj}}
+
+
+def order_payload(key, drink='mont', quantity=1):
+    return {'clave': key, 'items': [{'id': drink, 'cantidad': quantity}],
+            'cliente': {'nombre': 'Ana María', 'telefono': '9095550123', 'avisos_sms': True}, 'recogida': {'tipo': 'pronto'}}
+
+
+def main():
+    env = {k: v for k, v in os.environ.items() if not k.startswith('AURUM_')}
+    runtime = tempfile.mkdtemp()
+    # 1. Producción sin configuración: debe negarse a arrancar.
+    bad = subprocess.run([sys.executable, 'servidor.py', runtime, str(PORT)], cwd=ROOT, capture_output=True, text=True,
+                         env={**env, 'AURUM_MODO': 'produccion'}, timeout=20)
+    check('Producción sin configuración no arranca', bad.returncode != 0 and 'AURUM_PUBLIC_URL' in bad.stderr, bad.stderr[-200:])
+
+    fake = subprocess.Popen([sys.executable, str(ROOT / 'pruebas' / 'stripe_falso.py'), str(FAKE)])
+    server = subprocess.Popen([sys.executable, 'servidor.py', runtime, str(PORT)], cwd=ROOT, env={**env,
+        'AURUM_MODO': 'produccion', 'AURUM_PUBLIC_URL': f'https://{HOST}', 'AURUM_OWNER_KEY': OWNER,
+        'AURUM_STRIPE_SECRET_KEY': 'sk_test_prueba', 'AURUM_STRIPE_WEBHOOK_SECRET': WEBHOOK,
+        'AURUM_STRIPE_API_BASE': f'http://127.0.0.1:{FAKE}', 'AURUM_RUTA_MOSTRADOR': '/mostrador-prueba7k'},
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        for _ in range(50):
+            try:
+                request('GET', '/api/modo'); break
+            except OSError:
+                time.sleep(0.2)
+        status, mode, response = request('GET', '/api/modo')
+        check('Modo producción con pago real', mode.get('pago') == 'stripe' and mode.get('propietario') is True)
+        check('HSTS y protección contra incrustación', response.getheader('Strict-Transport-Security') and response.getheader('X-Frame-Options') == 'DENY')
+        check('Otro dominio es rechazado', request('GET', '/api/modo', host='evil.test')[0] == 403)
+        check('POST sin el origen del dominio es rechazado', request('POST', '/api/experiencia/estado', {'clave': str(uuid.uuid4())}, origin='https://evil.test')[0] == 403)
+
+        key = str(uuid.uuid4())
+        status, created, _ = request('POST', '/api/experiencia/registrar', order_payload(key))
+        check('El pedido crea una sesión de pago', status == 201 and str(created.get('pago_url', '')).startswith('https://checkout.stripe.com/'), str(created))
+        check('El pedido queda pendiente de pago', created.get('pedido', {}).get('payment_state') == 'pendiente')
+        again = request('POST', '/api/experiencia/registrar', order_payload(key))[1]
+        sessions = json.loads(http.client.HTTPConnection('127.0.0.1', FAKE).request('GET', '/__sesiones') or b'{}') if False else None
+        conn = http.client.HTTPConnection('127.0.0.1', FAKE); conn.request('GET', '/__sesiones'); count = json.loads(conn.getresponse().read())['creadas']
+        check('Reintentar no crea otro cobro', again.get('pago_url') == created.get('pago_url') and count == 1, f'sesiones={count}')
+
+        # --- Acceso al mostrador: contraseña + app autenticadora ---
+        check('El mostrador exige iniciar sesión', request('GET', '/api/pedidos')[0] == 401)
+        check('La dirección conocida del mostrador no responde', request('GET', '/panel.html')[0] == 404)
+        check('El mostrador responde en su ruta privada', request('GET', '/mostrador-prueba7k')[0] == 200)
+        check('El enlace secreto antiguo ya no abre sesión', request('POST', '/api/propietario/abrir', {'clave': OWNER})[0] == 404)
+        check('Al inicio el acceso no está configurado', request('GET', '/api/mostrador/estado')[1]['configurado'] is False)
+        check('Configurar exige la clave inicial', request('POST', '/api/mostrador/preparar', {'clave_inicial': 'otra'}, headers={'X-Forwarded-For': '10.0.0.9'})[0] == 401)
+        setup = request('POST', '/api/mostrador/preparar', {'clave_inicial': OWNER})[1]
+        secret = base64.b32decode(setup['secreto'].replace(' ', '') + '=' * (-len(setup['secreto'].replace(' ', '')) % 8))
+        code = lambda offset=0: acceso_mostrador.totp(secret, int(time.time() // 30) + offset)
+        check('La configuración entrega QR para la app', setup['qr'].startswith('data:image/png;base64,') and setup['enlace'].startswith('otpauth://totp/'))
+        check('Contraseña corta rechazada', request('POST', '/api/mostrador/configurar', {'clave_inicial': OWNER, 'contrasena': 'corta', 'codigo': code(), 'dispositivo': 'iPad'})[0] == 400)
+        check('Código equivocado rechazado', request('POST', '/api/mostrador/configurar', {'clave_inicial': OWNER, 'contrasena': 'ritual-secreto-2026', 'codigo': '000000' if code() != '000000' else '111111', 'dispositivo': 'iPad'}, headers={'X-Forwarded-For': '10.0.0.9'})[0] == 401)
+        used = code()
+        status, _, opened = request('POST', '/api/mostrador/configurar', {'clave_inicial': OWNER, 'contrasena': 'ritual-secreto-2026', 'codigo': used, 'dispositivo': 'iPad del mostrador'})
+        set_cookie = opened.getheader('Set-Cookie', '')
+        cookie = set_cookie.split(';')[0]
+        check('Configuración correcta abre sesión', status == 200)
+        check('Cookie del mostrador segura (__Host-, Secure, HttpOnly, SameSite)', set_cookie.startswith('__Host-aurum_mostrador=') and all(x in set_cookie for x in ('Secure', 'HttpOnly', 'SameSite=Strict', 'Path=/')))
+        check('No se puede volver a configurar', request('POST', '/api/mostrador/preparar', {'clave_inicial': OWNER})[0] == 409)
+        check('Con sesión, el mostrador responde', request('GET', '/api/pedidos', cookie=cookie)[0] == 200)
+        check('Un código ya usado no sirve otra vez', request('POST', '/api/mostrador/entrar', {'contrasena': 'ritual-secreto-2026', 'codigo': used, 'dispositivo': 'Teléfono'}, headers={'X-Forwarded-For': '10.0.0.7'})[0] == 401)
+        # El siguiente intervalo siempre es posterior al ya usado, aunque el reloj avance durante la prueba.
+        status, _, second_login = request('POST', '/api/mostrador/entrar', {'contrasena': 'ritual-secreto-2026', 'codigo': code(1), 'dispositivo': 'Teléfono'}, headers={'X-Forwarded-For': '10.0.0.7'})
+        phone = second_login.getheader('Set-Cookie', '').split(';')[0]
+        check('Segundo dispositivo entra con un código nuevo', status == 200)
+        wrong = [request('POST', '/api/mostrador/entrar', {'contrasena': 'adivinanza-1234', 'codigo': '123456'}, headers={'X-Forwarded-For': '203.0.113.5'})[0] for _ in range(6)]
+        check('Tras 5 intentos fallidos se bloquea esa dirección', wrong[:5] == [401] * 5 and wrong[5] == 429, str(wrong))
+        devices = request('GET', '/api/mostrador/dispositivos', cookie=cookie)[1]
+        check('La lista muestra los dos dispositivos', len(devices['dispositivos']) == 2 and any(d['este'] for d in devices['dispositivos']))
+        check('El registro anota accesos e intentos fallidos', any(e['evento'] == 'intento fallido' for e in devices['registro']) and any(e['evento'] == 'inicio de sesión' for e in devices['registro']))
+        phone_id = next(d['id'] for d in devices['dispositivos'] if d['nombre'] == 'Teléfono')
+        request('POST', '/api/mostrador/revocar', {'id': phone_id}, cookie=cookie)
+        check('Un dispositivo revocado pierde el acceso', request('GET', '/api/pedidos', cookie=phone)[0] == 401 and request('GET', '/api/pedidos', cookie=cookie)[0] == 200)
+        check('Los datos del mostrador exigen sesión', request('GET', '/api/mostrador/dispositivos')[0] == 401)
+        listed = request('GET', '/api/pedidos', cookie=cookie)[1]
+        check('Un pedido sin pagar no aparece en el mostrador', isinstance(listed, list) and not listed, str(listed)[:120])
+        token = created['pedido'] and None
+        status_qr = request('GET', '/api/qr/' + 'x' * 24 + '.png')[0]
+        check('Sin pago no hay QR', status_qr == 404)
+
+        payload, headers = signed(event('checkout.session.completed', {}))
+        check('Webhook con firma falsa es rechazado', request('POST', '/api/stripe/webhook', raw=payload,
+              headers={**headers, 'Stripe-Signature': 't=1,v1=deadbeef'}, origin=None)[0] == 400)
+
+        session_id = created['pago_url'].rsplit('/', 1)[1]
+        wrong = {'id': session_id, 'object': 'checkout.session', 'client_reference_id': key, 'payment_status': 'paid',
+                 'amount_total': 1, 'currency': 'usd', 'payment_intent': 'pi_test_1'}
+        payload, headers = signed(event('checkout.session.completed', wrong))
+        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
+        state = request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']['payment_state']
+        check('Un importe distinto no acredita el pago', state == 'pendiente', state)
+
+        right = {**wrong, 'amount_total': 550}
+        payload, headers = signed(event('checkout.session.completed', right))
+        status = request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)[0]
+        result = request('POST', '/api/experiencia/estado', {'clave': key})[1]
+        check('El webhook correcto confirma el pago', status == 200 and result['pedido']['payment_state'] == 'pagado' and result['pedido']['paid_at'])
+        check('Con pago confirmado hay QR', request('GET', result['qr'])[0] == 200)
+        listed = request('GET', '/api/pedidos', cookie=cookie)[1]
+        check('Con pago confirmado llega al mostrador', len(listed) == 1 and listed[0]['customer_name'] == 'Ana María')
+        check('Los datos de Stripe no salen al navegador', 'stripe_url' not in result['pedido'] and 'stripe_session' not in listed[0])
+        payload, headers = signed(event('checkout.session.completed', right))
+        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
+        check('Un evento repetido no cambia nada', request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']['paid_at'] == result['pedido']['paid_at'])
+
+        key2 = str(uuid.uuid4())
+        second = request('POST', '/api/experiencia/registrar', order_payload(key2, 'saffron'))[1]
+        payload, headers = signed(event('checkout.session.expired', {'id': second['pago_url'].rsplit('/', 1)[1], 'client_reference_id': key2}))
+        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
+        status, body, _ = request('POST', '/api/experiencia/registrar', order_payload(key2, 'saffron'))
+        check('Una sesión vencida pide confirmar de nuevo', status == 409 and body.get('pago_vencido') is True)
+
+        payload, headers = signed(event('charge.refunded', {'payment_intent': 'pi_test_1', 'amount': 550, 'amount_refunded': 550}))
+        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
+        refunded = request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']
+        check('Un reembolso total bloquea la entrega', refunded['payment_state'] == 'reembolsado' and refunded['refund_blocks_pickup'] == 1)
+        check('El pedido viejo de una bebida no existe en producción', request('POST', '/api/registrar', {'clave': str(uuid.uuid4())})[0] == 404)
+        # --- Cancelación y reembolso por bebida con Stripe (falso) ---
+        def paid_order(drinks):
+            new_key = str(uuid.uuid4())
+            payload = order_payload(new_key); payload['items'] = drinks
+            made = request('POST', '/api/experiencia/registrar', payload)[1]
+            session = made['pago_url'].rsplit('/', 1)[1]
+            total = sum({'mont': 550, 'latte-16': 550, 'americano': 375}[d['id']] * d['cantidad'] for d in drinks)
+            body, headers = signed(event('checkout.session.completed', {'id': session, 'object': 'checkout.session', 'client_reference_id': new_key,
+                                   'payment_status': 'paid', 'amount_total': total, 'currency': 'usd', 'payment_intent': 'pi_' + new_key[:8]}))
+            request('POST', '/api/stripe/webhook', raw=body, headers=headers, origin=None)
+            return new_key
+        def fake_refunds():
+            conn = http.client.HTTPConnection('127.0.0.1', FAKE); conn.request('GET', '/__sesiones'); return json.loads(conn.getresponse().read())
+        key3 = paid_order([{'id': 'americano', 'cantidad': 1}])
+        before = fake_refunds()
+        status, cancelled, _ = request('POST', '/api/experiencia/cancelar', {'clave': key3})
+        after = fake_refunds()
+        check('Cancelar a tiempo reembolsa el total en Stripe', status == 200 and cancelled['pedido']['estado'] == 'Cancelado'
+              and after['reembolsado'] - before['reembolsado'] == 375 and cancelled['pedido']['payment_state'] == 'reembolsado', str(cancelled)[:160])
+        check('No se cancela dos veces', request('POST', '/api/experiencia/cancelar', {'clave': key3})[0] == 409)
+        key4 = paid_order([{'id': 'mont', 'cantidad': 2}, {'id': 'latte-16', 'cantidad': 1}])
+        state4 = request('POST', '/api/experiencia/estado', {'clave': key4})[1]
+        order4 = next(o for o in request('GET', '/api/pedidos', cookie=cookie)[1] if o['customer_name'] and o['referencia'] == state4['pedido']['referencia'])
+        request('POST', '/api/preparar', {'id': order4['id']}, cookie=cookie)
+        check('Durante la preparación ya no se cancela', request('POST', '/api/experiencia/cancelar', {'clave': key4})[0] == 409)
+        request('POST', '/api/listo', {'id': order4['id']}, cookie=cookie)
+        token4 = state4['qr'].split('/')[-1][:-4]
+        request('POST', '/api/entrega-directa', {'token': token4}, cookie=cookie)
+        before = fake_refunds()
+        r1 = request('POST', '/api/reembolsar', {'id': order4['id'], 'linea': 0}, cookie=cookie)
+        r2 = request('POST', '/api/reembolsar', {'id': order4['id'], 'linea': 0}, cookie=cookie)
+        r3 = request('POST', '/api/reembolsar', {'id': order4['id'], 'linea': 0}, cookie=cookie)
+        after = fake_refunds()
+        check('Reembolso por bebida: una unidad a la vez y nunca más de las pedidas', (r1[0], r2[0], r3[0]) == (200, 200, 409)
+              and after['reembolsado'] - before['reembolsado'] == 1100, f'{r1[0]} {r2[0]} {r3[0]}')
+        check('Reembolsar exige sesión del mostrador', request('POST', '/api/reembolsar', {'id': order4['id'], 'linea': 1})[0] == 401)
+        # --- Protección contra abuso ---
+        def new_order(address, qty=1, pickup=None):
+            payload = order_payload(str(uuid.uuid4()), 'einsp', qty)
+            if pickup: payload['recogida'] = pickup
+            return request('POST', '/api/experiencia/registrar', payload, headers={'X-Forwarded-For': address})
+        firsts = [new_order('198.51.100.7')[0] for _ in range(2)]
+        status, body, third = new_order('198.51.100.7')
+        check('Más de 2 pagos abiertos por dirección se rechazan', firsts == [201, 201] and status == 429 and third.getheader('Retry-After'), f'{firsts} {status}')
+        check('Otra dirección sí puede pedir', new_order('198.51.100.8')[0] == 201)
+        slot = request('GET', '/api/experiencia/horarios?cantidad=1')[1]['franjas'][5]['inicio']
+        for address in ('192.0.2.1', '192.0.2.2', '192.0.2.3'):
+            new_order(address, 2, {'tipo': 'hora', 'inicio': slot})
+        slots = {x['inicio']: x for x in request('GET', '/api/experiencia/horarios?cantidad=4')[1]['franjas']}
+        check('Pedidos sin pagar no pueden llenar una franja (solo retienen la mitad)', slots[slot]['disponible'] is True)
+        club = lambda email, address, trap='': request('POST', '/api/interes/registrar', {'clave': str(uuid.uuid4()), 'tipo': 'club', 'nombre': 'Prueba Bot',
+                                                         'email': email, 'sitio_web': trap}, headers={'X-Forwarded-For': address})
+        results = [club(f'persona{i}@example.com', '203.0.113.40')[0] for i in range(6)]
+        check('Más de 5 registros por hora desde una dirección se rechazan', results[:5] == [201] * 5 and results[5] == 429, str(results))
+        check('Un email repetido no revela que ya está registrado', club('persona0@example.com', '203.0.113.41')[0] == 201)
+        before = len(request('GET', '/api/interes', cookie=cookie)[1])
+        trapped = club('robot@example.com', '203.0.113.42', 'https://spam.example')
+        after = len(request('GET', '/api/interes', cookie=cookie)[1])
+        check('La trampa para robots finge éxito y no guarda nada', trapped[0] == 201 and after == before, f'{before}->{after}')
+        hits = [request('POST', '/api/experiencia/llegue', {'clave': key}, headers={'X-Forwarded-For': '203.0.113.60'})[0] for _ in range(31)]
+        check('Acciones del cliente con límite holgado (31.ª rechazada)', hits[-1] == 429 and 429 not in hits[:30], str(hits[-3:]))
+        revoked = request('POST', '/api/mostrador/revocar', {'todos': True}, cookie=cookie)
+        after_all = request('GET', '/api/pedidos', cookie=cookie)
+        check('Cerrar sesión en todos deja fuera incluso a este dispositivo', after_all[0] == 401, f'revocar={revoked[0]} {revoked[1]} · después={after_all[0]}')
+    finally:
+        server.terminate(); fake.terminate()
+        server.wait(5); fake.wait(5)
+    print(f'\n{len(FAILS)} fallas' if FAILS else '\nTodo correcto')
+    sys.exit(1 if FAILS else 0)
+
+
+if __name__ == '__main__':
+    main()

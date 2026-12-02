@@ -1,0 +1,7 @@
+.git
+.runtime*
+__pycache__
+pruebas/ultima_*.png
+vista-previa/aurum-vista-previa.html
+*.sqlite3
+.env

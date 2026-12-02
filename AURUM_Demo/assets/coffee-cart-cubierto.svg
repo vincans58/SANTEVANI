@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1447" height="1087" viewBox="0 0 1447 1087">
+  <defs>
+    <linearGradient id="room" x2=".35" y2="1"><stop stop-color="#b6a593"/><stop offset="1" stop-color="#65584c"/></linearGradient>
+    <linearGradient id="cloth" x1="0" x2="1" y2=".2"><stop stop-color="#172d27"/><stop offset=".22" stop-color="#3c5040"/><stop offset=".52" stop-color="#283d32"/><stop offset=".79" stop-color="#48604c"/><stop offset="1" stop-color="#182b25"/></linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#809078" stop-opacity=".65"/><stop offset="1" stop-color="#23392e" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fold"><stop stop-color="#0c201b" stop-opacity=".6"/><stop offset=".48" stop-color="#0f211c" stop-opacity="0"/><stop offset=".75" stop-color="#a5af8b" stop-opacity=".14"/><stop offset="1" stop-color="#4b624b" stop-opacity="0"/></linearGradient>
+    <radialGradient id="light" cx=".9" cy="0" r="1"><stop stop-color="#eadbc4" stop-opacity=".24"/><stop offset="1" stop-color="#eadbc4" stop-opacity="0"/></radialGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="20"/></filter>
+    <clipPath id="drape"><path d="M275 178 Q305 124 389 142 L1075 158 Q1163 158 1178 250 L1292 973 Q1273 1005 1214 986 Q1162 1020 1089 991 Q1034 1019 966 999 Q876 1034 787 1006 Q704 1024 623 998 Q532 1022 461 995 Q377 1016 306 980 Q243 1005 173 974 L221 338Z"/></clipPath>
+  </defs>
+  <path fill="url(#room)" d="M0 0h1447v1087H0z"/>
+  <path fill="url(#light)" d="M0 0h1447v1087H0z"/>
+  <ellipse cx="742" cy="1010" rx="585" ry="39" fill="#1a241b" opacity=".48" filter="url(#shadow)"/>
+  <g clip-path="url(#drape)">
+    <path fill="url(#cloth)" d="M100 100h1230v940H100z"/>
+    <path d="M225 340 Q322 121 410 144 L1075 157 Q1175 175 1180 270 Q1001 299 760 257 Q486 260 225 340Z" fill="url(#top)"/>
+    <path d="M306 190 Q309 414 208 999 L322 1020 Q363 558 353 163Z" fill="url(#fold)"/>
+    <path d="M445 151 Q495 403 365 1008 L508 1038 Q520 543 491 155Z" fill="url(#fold)"/>
+    <path d="M657 153 Q694 457 593 1040 L739 1040 Q731 531 702 157Z" fill="url(#fold)" opacity=".58"/>
+    <path d="M927 156 Q863 421 904 1035 L1034 1035 Q950 486 969 157Z" fill="url(#fold)"/>
+    <path d="M1088 165 Q1052 437 1113 1030 L1254 1020 Q1127 469 1134 196Z" fill="url(#fold)"/>
+    <path d="M246 340 Q466 279 715 282 Q941 303 1185 270" fill="none" stroke="#819374" stroke-opacity=".13" stroke-width="3"/>
+    <path d="M232 974 Q410 1012 610 988 T1000 995 T1280 973" fill="none" stroke="#9d9e7c" stroke-opacity=".16" stroke-width="3"/>
+  </g>
+</svg>

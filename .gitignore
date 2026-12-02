@@ -1,0 +1,15 @@
+# Secretos y datos de ejecución: nunca al repositorio
+.env
+*.env
+!.env.ejemplo
+.runtime*/
+*.sqlite3
+*.sqlite3-*
+__pycache__/
+*.pyc
+.DS_Store
+# Certificados de Wallet
+*.p12
+*.pem
+*.key
+*.cer
