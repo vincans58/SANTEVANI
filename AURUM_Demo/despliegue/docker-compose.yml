@@ -7,6 +7,8 @@ services:
       AURUM_MODO: produccion
     volumes:
       - datos:/datos
+      # Certificados de Wallet (fuera del repositorio); AURUM_WALLET_CONFIG y AURUM_GOOGLE_WALLET_CREDENTIALS apuntan a /secretos/...
+      - /etc/santevani/secretos:/secretos:ro
     restart: unless-stopped
   caddy:
     image: caddy:2.8
