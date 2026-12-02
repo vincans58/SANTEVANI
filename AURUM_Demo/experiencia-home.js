@@ -18,7 +18,7 @@
     document.querySelector('.aps-disclaimer').textContent = 'PEDIDO DE PRUEBA · SIN COBROS';
     document.querySelector('.aof-notice').textContent = 'Revisa las cantidades antes de continuar. Esta prueba no realiza cobros.';
     document.querySelector('.aof-under').textContent = 'DEMO LOCAL · IMPORTES FICTICIOS';
-    document.querySelector('.aof-kicker span:last-child').textContent = 'TU BOLSA';
+    document.querySelector('.aof-kicker span:last-child').textContent = 'TU PEDIDO';
     document.querySelector('.footer-meta span:last-child').textContent = 'Experiencia local de prueba · Sin cobros.';
     const amount = document.createElement('div');
     amount.className = 'customer-bag-amount';

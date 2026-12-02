@@ -694,9 +694,9 @@ class Handler(SimpleHTTPRequestHandler):
             repeated = row is not None
             if row is None:
                 if not create:
-                    return self.reply(404, {'mensaje': 'No encontramos ese pedido. Puedes volver a tu bolsa.'})
+                    return self.reply(404, {'mensaje': 'No encontramos ese pedido. Puedes volver a tus bebidas.'})
                 if conn.execute('SELECT 1 FROM orders WHERE request_id = ?', (key,)).fetchone():
-                    return self.reply(409, {'mensaje': 'Esta referencia pertenece a otra prueba. Vuelve a revisar tu bolsa.'})
+                    return self.reply(409, {'mensaje': 'Esta referencia pertenece a otra prueba. Vuelve a revisar tus bebidas.'})
                 try:
                     buyer = clientes.customer(data)
                     items = experiencia_pedidos.items_for_request(data, buyer['nombre'])

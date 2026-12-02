@@ -42,10 +42,10 @@ def items_for_request(data, buyer):
     items, seen = [], set()
     for line in lines:
         if not isinstance(line, dict):
-            raise ValueError('Revisa las bebidas de tu bolsa.')
+            raise ValueError('Revisa tus bebidas.')
         key, quantity = line.get('id'), line.get('cantidad')
         if not isinstance(key, str) or key not in CATALOG or key in seen:
-            raise ValueError('Revisa las bebidas de tu bolsa.')
+            raise ValueError('Revisa tus bebidas.')
         if type(quantity) is not int or not 1 <= quantity <= 8:
             raise ValueError('Elige entre 1 y 8 unidades de cada bebida.')
         seen.add(key)

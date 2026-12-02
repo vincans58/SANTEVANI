@@ -32,7 +32,7 @@
       });
     } catch { throw new Error('Perdimos la conexión. Vuelve a intentar; tu pedido no se duplicará.'); }
     if (!response.headers.get('Content-Type')?.startsWith('application/json')) {
-      const failure = new Error('Esta vista previa del archivo no puede cargar pedidos. Abre la experiencia local para revisar tu bolsa.');
+      const failure = new Error('Esta vista previa del archivo no puede cargar pedidos. Abre la experiencia local para revisar tus bebidas.');
       failure.preview = true;
       throw failure;
     }
@@ -355,7 +355,7 @@
     $('customer-loading').hidden = false;
     try {
       if (location.protocol === 'file:') {
-        error('Estás viendo una vista previa del archivo. Abre la experiencia local para revisar tu bolsa y continuar.', true);
+        error('Estás viendo una vista previa del archivo. Abre la experiencia local para revisar tus bebidas y continuar.', true);
         return;
       }
       catalog = await request('catalogo');
@@ -371,7 +371,7 @@
         if (cancelled) {
           history.replaceState(null, '', location.pathname);
           review();
-          $('customer-submit-status').textContent = t('Saliste del pago. Tu bolsa sigue aquí.');
+          $('customer-submit-status').textContent = t('Saliste del pago. Tus bebidas siguen aquí.');
           return;
         }
         if (pending?.clave && JSON.stringify(pending.items) === JSON.stringify(cartItems())) {
@@ -436,7 +436,7 @@
   $('customer-confirm').addEventListener('click',async()=>{
     if (busy) return;
     if (JSON.stringify(draft) !== JSON.stringify(cartItems())) {
-      review(); $('customer-submit-status').textContent = 'Tu bolsa cambió en otra pestaña. Revisa las bebidas antes de confirmar.'; return;
+      review(); $('customer-submit-status').textContent = 'Tus bebidas cambiaron en otra pestaña. Revísalas antes de confirmar.'; return;
     }
     if (!validCustomer()) { $('customer-submit-status').textContent = t('Revisa tu nombre y tu teléfono.'); return; }
     busy = true; $('customer-confirm').disabled = true;
