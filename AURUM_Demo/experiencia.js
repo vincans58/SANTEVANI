@@ -241,7 +241,7 @@
       $('customer-receipt').hidden = false;
       delete $('customer-receipt-title').dataset.parts;
       $('customer-receipt-title').textContent = 'Confirmando tu pago…';
-      $('customer-state-copy').textContent = 'Esperamos la confirmación de Stripe. No cierres esta página.';
+      $('customer-state-copy').textContent = 'Esperamos la confirmación de Square. No cierres esta página.';
       return;
     }
     const order = result.pedido;
@@ -337,7 +337,7 @@
       const result = await request('estado',{clave:key});
       if (key !== activeKey) return;
       if (wasAwaiting && !awaitingPayment(result.pedido) && result.pedido.payment_state === 'pagado') {
-        // Stripe acaba de confirmar: ahora sí, sello, bolsa vacía y comprobante.
+        // Square acaba de confirmar: ahora sí, sello, bolsa vacía y comprobante.
         wasAwaiting = false;
         const pending = read(PENDING, null) || {clave: key, items: []};
         await complete(result, {...pending, clave: key}, true);
@@ -416,10 +416,10 @@
   }
   const awaitingPayment = order => order?.payment_state === 'pendiente';
   async function complete(result, pending, animate) {
-    if(!result.pedido || !['simulada','stripe'].includes(result.confirmacion)) throw new Error(t('La confirmación todavía está pendiente. Vuelve a consultar.'));
+    if(!result.pedido || !['simulada','square'].includes(result.confirmacion)) throw new Error(t('La confirmación todavía está pendiente. Vuelve a consultar.'));
     activeKey = pending.clave;
     history.replaceState(null,'',location.pathname+'#pedido='+activeKey);
-    if (awaitingPayment(result.pedido)) { receipt(result); return; }  // el sello y el QR llegan cuando Stripe confirma
+    if (awaitingPayment(result.pedido)) { receipt(result); return; }  // el sello y el QR llegan cuando Square confirma
     localStorage.setItem(LAST,activeKey);
     if (JSON.stringify(cartItems()) === JSON.stringify(pending.items)) localStorage.setItem(CART,'{}');
     localStorage.removeItem(PENDING);
@@ -454,7 +454,7 @@
       const result = await request('registrar',{clave: pending.clave, cliente: pending.cliente, recogida: pending.recogida,
         items: draft.map(line => ({...line, para: pending.para[line.id]}))});
       if (result.pago_url) {
-        $('customer-submit-status').textContent = t('Te llevamos al pago seguro de Stripe.');
+        $('customer-submit-status').textContent = t('Te llevamos al pago seguro de Square.');
         location.href = result.pago_url;
         return;
       }

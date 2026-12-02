@@ -1,6 +1,6 @@
 # Caddy obtiene y renueva solo el certificado HTTPS del dominio.
-# Sustituye aurum.example por el dominio real.
-aurum.example {
+# Dominio de Santevani; www redirige al dominio principal.
+santevani.com {
 	encode zstd gzip
 	# Límite de tamaño de las peticiones (el servidor también limita).
 	request_body {
@@ -9,4 +9,8 @@ aurum.example {
 	reverse_proxy aurum:8770 {
 		header_up Host {host}
 	}
+}
+
+www.santevani.com {
+	redir https://santevani.com{uri} permanent
 }

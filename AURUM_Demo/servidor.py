@@ -29,7 +29,7 @@ import reembolsos
 import limites
 import hashlib
 import configuracion
-import pago_bolsa
+import pago_square
 import horario
 import clientes
 import avisos
@@ -47,7 +47,9 @@ WALKTHROUGH = os.environ.get('AURUM_DEMO_RECORRIDO') == '1'
 PRODUCTION = configuracion.PRODUCTION
 # La tienda (bolsa, horario, comprobante, Club) funciona en la demo y en producción; solo cambia el pago.
 SHOP = WALKTHROUGH or PRODUCTION
-PAYMENTS = pago_bolsa.client(configuracion.STRIPE_KEY, configuracion.STRIPE_API_BASE) if PRODUCTION else None
+PAYMENTS = (pago_square.client(configuracion.SQUARE_TOKEN, configuracion.SQUARE_LOCATION, configuracion.SQUARE_ENV,
+                                configuracion.SQUARE_API_BASE) if PRODUCTION else None)
+SQUARE_HOOK_URL = configuracion.square_webhook_url(PORT)
 OWNER_KEY = os.environ.get('AURUM_OWNER_KEY')
 OWNER_PROTECTED = bool(OWNER_KEY)
 COUNTER_MODE = STRIPE_ENABLED or SHOP
@@ -89,7 +91,9 @@ CUSTOMER_COLUMNS = (
     # Opinión de un toque tras la entrega: 'volveria' | 'bien' | 'no', nota opcional.
     ('feedback_value', 'TEXT'), ('feedback_note', 'TEXT'), ('feedback_at', 'INTEGER'),
     # Pago: 'simulado' (demo) | 'pendiente' | 'pagado' | 'expirado' | 'reembolsado'. Sin pago confirmado no hay pedido para el mostrador.
-    ('payment_state', 'TEXT'), ('paid_at', 'INTEGER'), ('stripe_session', 'TEXT'), ('stripe_url', 'TEXT'), ('stripe_payment_intent', 'TEXT'),
+    ('payment_state', 'TEXT'), ('paid_at', 'INTEGER'),
+    # Square: enlace de pago, orden creada por ese enlace, URL de la página de pago e ID del cobro confirmado.
+    ('pago_enlace', 'TEXT'), ('pago_orden', 'TEXT'), ('pago_url', 'TEXT'), ('pago_id', 'TEXT'),
     # Preparado para la logística de entrega; aún sin pantalla.
     ('modalidad', "TEXT NOT NULL DEFAULT 'recogida'"), ('direccion_json', 'TEXT'),
 )
@@ -121,7 +125,7 @@ def snapshot(row, staff=False):
         return None
     order = dict(row)
     phone = order.pop('customer_phone', None)
-    for private in ('stripe_session', 'stripe_url', 'stripe_payment_intent'):
+    for private in ('pago_enlace', 'pago_orden', 'pago_url', 'pago_id'):
         order.pop(private, None)
     order.pop('direccion_json', None)
     order.pop('sms_consent_version', None)
@@ -223,7 +227,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('X-Robots-Tag', 'noindex, nofollow')
         # Cabeceras de seguridad para todas las respuestas.
         self.send_header('X-Frame-Options', 'DENY')
-        self.send_header('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com")
+        self.send_header('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://square.link https://sandbox.square.link https://checkout.square.site https://sandbox.checkout.square.site")
         self.send_header('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
         if SECURE:
             self.send_header('Strict-Transport-Security', 'max-age=31536000')
@@ -311,7 +315,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.static_allowed(path):
             return super().do_GET()
         if path == '/api/modo':
-            return self.reply(200, {'stripe': STRIPE_ENABLED, 'recorrido': SHOP, 'pago': 'stripe' if PRODUCTION else 'simulado',
+            return self.reply(200, {'stripe': STRIPE_ENABLED, 'recorrido': SHOP, 'pago': 'square' if PRODUCTION else 'simulado',
                                     'acceso': 'contrasena' if PRODUCTION else ('enlace' if OWNER_PROTECTED else 'demo'),
                                     'propietario': OWNER_PROTECTED, 'precios': stripe_piloto.PRICES})
         if SHOP and path == '/api/experiencia/catalogo':
@@ -399,8 +403,11 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
-        if urlsplit(self.path).path == '/api/stripe/webhook' and self.allowed_host():
-            return self.bag_webhook() if PRODUCTION else self.stripe_webhook()
+        hook = urlsplit(self.path).path
+        if PRODUCTION and hook == '/api/square/webhook' and self.allowed_host():
+            return self.square_webhook()
+        if not PRODUCTION and hook == '/api/stripe/webhook' and self.allowed_host():
+            return self.stripe_webhook()
         if not self.allowed_host() or self.headers.get('Origin') != ORIGIN:
             return self.reply(403, {'mensaje': 'Abre la demo desde su URL local.'})
         try:
@@ -727,9 +734,11 @@ class Handler(SimpleHTTPRequestHandler):
                 row = conn.execute('SELECT * FROM orders WHERE request_id = ?', (key,)).fetchone()
         if PRODUCTION and create:
             return self.checkout_for(row, repeated)
+        if PRODUCTION and row['payment_state'] == 'pendiente':
+            row = self.reconcile(row)
         return self.reply(200 if repeated else 201, {
             'pedido': snapshot(row), 'total': row['total_amount'],
-            'confirmacion': 'stripe' if PRODUCTION else 'simulada',
+            'confirmacion': 'square' if PRODUCTION else 'simulada',
             'qr': f"/api/qr/{row['token']}.png",
             'mensaje': 'Pedido recuperado.' if repeated else 'Pedido de prueba confirmado.'
         })
@@ -778,56 +787,85 @@ class Handler(SimpleHTTPRequestHandler):
             return self.counter_cookie(cookie[0], cookie[1], body)
         return self.reply(status, body)
 
-    def bag_webhook(self):
+    def square_webhook(self):
         try:
             length = int(self.headers.get('Content-Length', '0'))
         except ValueError:
             length = 0
         if not 0 < length <= 512_000:
             return self.reply(400, {'mensaje': 'Evento inválido.'})
-        payload = self.rfile.read(length)
+        payload = self.rfile.read(length)  # cuerpo sin modificar: la firma se calcula sobre estos bytes
         try:
-            event = pago_bolsa.parse_event(payload, self.headers.get('Stripe-Signature'), configuracion.STRIPE_WEBHOOK)
+            event = pago_square.parse_event(payload, self.headers.get('x-square-hmacsha256-signature'),
+                                            configuracion.SQUARE_WEBHOOK_KEY, SQUARE_HOOK_URL)
         except ValueError:
             return self.reply(400, {'mensaje': 'Firma inválida.'})
-        try:
-            kind, obj = event['type'], dict(event['data']['object'])
-        except (KeyError, TypeError):
-            return self.reply(400, {'mensaje': 'Evento inválido.'})
-        key = obj.get('client_reference_id') or (obj.get('metadata') or {}).get('pedido')
+        kind = event['type']
+        obj = ((event.get('data') or {}).get('object') or {})
         with database(write=True) as conn:
-            if kind in ('checkout.session.completed', 'checkout.session.async_payment_succeeded'):
-                row = conn.execute('SELECT * FROM orders WHERE request_id = ?', (key,)).fetchone()
-                # Se acredita solo si el cobro corresponde a este pedido: misma sesión, importe y moneda.
-                if (row and obj.get('payment_status') == 'paid' and obj.get('id') == row['stripe_session']
-                        and obj.get('amount_total') == row['total_amount'] and obj.get('currency') == 'usd'):
-                    conn.execute("UPDATE orders SET payment_state = 'pagado', paid_at = COALESCE(paid_at, ?), "
-                                 "stripe_payment_intent = ? WHERE id = ? AND payment_state IN ('pendiente', 'expirado')",
-                                 (now(), obj.get('payment_intent'), row['id']))
-            elif kind == 'checkout.session.expired':
-                conn.execute("UPDATE orders SET payment_state = 'expirado' WHERE request_id = ? AND payment_state = 'pendiente'", (key,))
-            elif kind == 'charge.refunded' and obj.get('amount_refunded', 0) >= obj.get('amount', 1):
-                conn.execute("UPDATE orders SET payment_state = 'reembolsado', refund_blocks_pickup = 1 "
-                             "WHERE stripe_payment_intent = ?", (obj.get('payment_intent'),))
+            # Square puede repetir un aviso: cada event_id se procesa una sola vez.
+            if conn.execute('SELECT 1 FROM webhook_events WHERE event_id = ?', (event['event_id'],)).fetchone():
+                return self.reply(200, {'recibido': True, 'repetido': True})
+            conn.execute('INSERT INTO webhook_events(event_id, kind, received_at) VALUES (?,?,?)',
+                         (event['event_id'], kind, now()))
+            if kind in ('payment.created', 'payment.updated'):
+                found = obj.get('payment') or {}
+                row = conn.execute('SELECT * FROM orders WHERE pago_orden = ?', (found.get('order_id'),)).fetchone()
+                # Se acredita solo si el cobro corresponde a este pedido: misma orden, ubicación, importe y moneda.
+                if row and pago_square.credits(found, row['pago_orden'], row['total_amount'], configuracion.SQUARE_LOCATION):
+                    conn.execute("UPDATE orders SET payment_state = 'pagado', paid_at = COALESCE(paid_at, ?), pago_id = ? "
+                                 "WHERE id = ? AND payment_state IN ('pendiente', 'expirado')", (now(), found['id'], row['id']))
+            elif kind in ('refund.created', 'refund.updated'):
+                found = obj.get('refund') or {}
+                if found.get('status') == 'COMPLETED' and found.get('payment_id'):
+                    try:
+                        full = pago_square.refunded_in_full(PAYMENTS, found['payment_id'])
+                    except pago_square.PaymentError:
+                        # Sin respuesta de Square no se decide nada; Square reintentará el aviso.
+                        conn.execute('DELETE FROM webhook_events WHERE event_id = ?', (event['event_id'],))
+                        return self.reply(503, {'mensaje': 'No se pudo consultar el pago en Square.'})
+                    if full:
+                        conn.execute("UPDATE orders SET payment_state = 'reembolsado', refund_blocks_pickup = 1 "
+                                     "WHERE pago_id = ?", (found['payment_id'],))
         return self.reply(200, {'recibido': True})
 
+    def reconcile(self, row):
+        """Pedido pendiente: vence si pasó la reserva; si no, pregunta a Square si ya se pagó (por si el aviso tarda)."""
+        if row['created_at'] < now() - pago_square.HOLD_MINUTES * 60_000:
+            pago_square.delete_link(PAYMENTS, row['pago_enlace'])
+            with database(write=True) as conn:
+                conn.execute("UPDATE orders SET payment_state = 'expirado' WHERE id = ? AND payment_state = 'pendiente'", (row['id'],))
+                return conn.execute('SELECT * FROM orders WHERE id = ?', (row['id'],)).fetchone()
+        if not row['pago_orden']:
+            return row
+        found = pago_square.paid_payment_for(PAYMENTS, row['pago_orden'], row['total_amount'])
+        if found is None:
+            return row
+        with database(write=True) as conn:
+            conn.execute("UPDATE orders SET payment_state = 'pagado', paid_at = COALESCE(paid_at, ?), pago_id = ? "
+                         "WHERE id = ? AND payment_state IN ('pendiente', 'expirado')", (now(), found['id'], row['id']))
+            return conn.execute('SELECT * FROM orders WHERE id = ?', (row['id'],)).fetchone()
+
     def checkout_for(self, row, repeated):
+        if row['payment_state'] == 'pendiente':
+            row = self.reconcile(row)
         state = row['payment_state']
         if state == 'expirado':
-            return self.reply(409, {'mensaje': 'Tu sesión de pago venció. Vuelve a confirmar tu pedido.', 'pago_vencido': True})
+            return self.reply(409, {'mensaje': 'Tu reserva de pago venció. Vuelve a confirmar tu pedido.', 'pago_vencido': True})
         if state == 'pendiente':
-            url = row['stripe_url']
+            url = row['pago_url']
             if not url:
                 try:
-                    session_id, url = pago_bolsa.create_session(PAYMENTS, row['request_id'], json.loads(row['items_json']), ORIGIN)
-                except pago_bolsa.PaymentError as exc:
+                    link_id, order_id, url = pago_square.create_link(PAYMENTS, row['request_id'], json.loads(row['items_json']), ORIGIN)
+                except pago_square.PaymentError as exc:
                     return self.reply(502, {'mensaje': str(exc)})
                 with database(write=True) as conn:
-                    conn.execute('UPDATE orders SET stripe_session = ?, stripe_url = ? WHERE id = ? AND stripe_session IS NULL',
-                                 (session_id, url, row['id']))
+                    conn.execute('UPDATE orders SET pago_enlace = ?, pago_orden = ?, pago_url = ? WHERE id = ? AND pago_orden IS NULL',
+                                 (link_id, order_id, url, row['id']))
+                    url = conn.execute('SELECT pago_url FROM orders WHERE id = ?', (row['id'],)).fetchone()['pago_url']
             return self.reply(200 if repeated else 201, {'pedido': snapshot(row), 'pago_url': url,
-                                                         'mensaje': 'Te llevamos al pago seguro de Stripe.'})
-        return self.reply(200, {'pedido': snapshot(row), 'total': row['total_amount'], 'confirmacion': 'stripe',
+                                                         'mensaje': 'Te llevamos al pago seguro de Square.'})
+        return self.reply(200, {'pedido': snapshot(row), 'total': row['total_amount'], 'confirmacion': 'square',
                                 'qr': f"/api/qr/{row['token']}.png", 'mensaje': 'Pedido recuperado.'})
 
     def arrival(self, data):
@@ -881,8 +919,8 @@ class Handler(SimpleHTTPRequestHandler):
             amount, refund_id = reembolsos.refundable(row), None
             if PRODUCTION and amount:
                 try:
-                    refund_id = pago_bolsa.refund(PAYMENTS, row['stripe_payment_intent'], amount, f'aurum-cancelar-{key}')
-                except pago_bolsa.PaymentError as exc:
+                    refund_id = pago_square.refund(PAYMENTS, row['pago_id'], amount, f'cancelar-{key}')
+                except pago_square.PaymentError as exc:
                     return self.reply(502, {'mensaje': str(exc)})
             conn.execute("UPDATE orders SET cancelled_at = ?, refunded = refunded + ?, refund_blocks_pickup = 1, "
                          "payment_state = CASE WHEN payment_state = 'pagado' THEN 'reembolsado' ELSE payment_state END WHERE id = ?",
@@ -918,9 +956,9 @@ class Handler(SimpleHTTPRequestHandler):
             refund_id = None
             if PRODUCTION:
                 try:
-                    refund_id = pago_bolsa.refund(PAYMENTS, row['stripe_payment_intent'], amount,
-                                                  f"aurum-bebida-{row['request_id']}-{line}-{done + 1}")
-                except pago_bolsa.PaymentError as exc:
+                    refund_id = pago_square.refund(PAYMENTS, row['pago_id'], amount,
+                                                   f"bebida-{row['request_id']}-{line}-{done + 1}")
+                except pago_square.PaymentError as exc:
                     return self.reply(502, {'mensaje': str(exc)})
             item['reembolsadas'] = done + 1
             total_refunded = (row['refunded'] or 0) + amount
@@ -1159,6 +1197,7 @@ if __name__ == '__main__':
             if name not in columns:
                 conn.execute(f'ALTER TABLE orders ADD COLUMN {name} {kind}')
         limites.initialize(conn)
+        conn.execute('CREATE TABLE IF NOT EXISTS webhook_events (event_id TEXT PRIMARY KEY, kind TEXT NOT NULL, received_at INTEGER NOT NULL)')
         conn.execute('''CREATE TABLE IF NOT EXISTS refunds (
             id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders(id), amount INTEGER NOT NULL,
             reason TEXT NOT NULL, stripe_refund TEXT, created_at INTEGER NOT NULL)''')

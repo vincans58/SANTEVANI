@@ -722,7 +722,7 @@ if ($('orders')) {
       document.querySelector('.staff-nav').textContent = 'Ver experiencia ↗';
     }
     accessMode = mode.acceso || 'demo';
-    if (mode.pago === 'stripe') document.querySelector('.staff-mode').textContent = 'En vivo';
+    if (mode.pago === 'stripe' || mode.pago === 'square') document.querySelector('.staff-mode').textContent = 'En vivo';
     if (accessMode === 'contrasena') {
       // Producción: contraseña + código de app autenticadora, sesión propia por dispositivo.
       const session = await api('mostrador/estado');

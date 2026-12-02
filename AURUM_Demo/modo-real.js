@@ -1,4 +1,4 @@
-// Textos según el modo del servidor. En producción (pago real con Stripe) se reemplazan los avisos
+// Textos según el modo del servidor. En producción (pago real con Square) se reemplazan los avisos
 // de demostración por los textos de la tienda real; en la demo no cambia nada.
 (() => {
   'use strict';
@@ -7,7 +7,7 @@
     'Revisa tus bebidas. El QR aparecerá al confirmar el pedido de prueba.': 'Revisa tus bebidas. Tu QR aparecerá al confirmar el pago.',
     'Total de prueba': 'Total',
     'Importes ficticios en USD.': 'Importes en USD.',
-    'Confirma y simula el pago.': 'Paga de forma segura con Stripe.',
+    'Confirma y simula el pago.': 'Paga de forma segura con Square.',
     'Esta prueba no realiza cobros ni envía pedidos reales.': 'AURUM no recibe ni guarda los datos de tu tarjeta.',
     'Confirmar y simular pago': 'Ir al pago seguro',
     'PAGO DE PRUEBA SIMULADO': 'PAGO CONFIRMADO',
@@ -16,7 +16,7 @@
     'Recibimos tu pedido de prueba. Aquí verás cuando esté listo para recoger.': 'Recibimos tu pedido. Aquí verás cuando esté listo para recoger.',
     'Recibimos tu pedido de prueba. Te avisaremos por SMS cuando esté listo; también lo verás aquí.': 'Recibimos tu pedido. Te avisaremos por SMS cuando esté listo; también lo verás aquí.',
     'Prueba el recorrido · Importes ficticios, sin cobros': 'Pide, paga y recoge con tu QR.',
-    'PEDIDO DE PRUEBA · SIN COBROS': 'PAGO SEGURO CON STRIPE',
+    'PEDIDO DE PRUEBA · SIN COBROS': 'PAGO SEGURO CON SQUARE',
     'Revisa las cantidades antes de continuar. Esta prueba no realiza cobros.': 'Revisa las cantidades antes de continuar.',
     'Experiencia local de prueba · Sin cobros.': 'AURUM Specialty Coffee · California',
     'Demo local · Sin cobros, reservas ni envío de correos.': 'AURUM Specialty Coffee · California',
@@ -38,7 +38,7 @@
     }
   }
   fetch('/api/modo').then(r => r.ok ? r.json() : {}).then(mode => {
-    if (mode.pago !== 'stripe') return;
+    if (mode.pago !== 'square') return;
     window.AURUM_LIVE = true;
     document.documentElement.classList.add('aurum-live');
     apply(document.body);

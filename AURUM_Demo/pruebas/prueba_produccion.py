@@ -1,9 +1,9 @@
-"""Prueba del modo producción sin internet: Stripe falso, dominio simulado y webhook firmado.
+"""Prueba del modo producción sin internet: Square falso, dominio simulado y webhook firmado.
 
 Uso: python3 pruebas/prueba_produccion.py
 Sale con código 0 si todo pasa.
 """
-import base64, hashlib, hmac, http.client, json, os, secrets, subprocess, sys, tempfile, time, uuid
+import base64, hashlib, hmac, http.client, json, os, secrets, sqlite3, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import acceso_mostrador
@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PORT, FAKE = 8791, 12111
 HOST = 'aurum.test'
 OWNER = secrets.token_urlsafe(32)
-WEBHOOK = 'whsec_' + secrets.token_hex(16)
+WEBHOOK = secrets.token_urlsafe(24)
+HOOK_URL = f'https://{HOST}/api/square/webhook'
+LOCATION = 'LPRUEBA8XKGY'
 FAILS = []
 
 
@@ -45,13 +47,29 @@ def request(method, path, body=None, cookie=None, host=HOST, origin=f'https://{H
 
 def signed(event):
     payload = json.dumps(event).encode()
-    stamp = str(int(time.time()))
-    signature = hmac.new(WEBHOOK.encode(), f'{stamp}.'.encode() + payload, hashlib.sha256).hexdigest()
-    return payload, {'Stripe-Signature': f't={stamp},v1={signature}', 'Content-Type': 'application/json'}
+    signature = base64.b64encode(hmac.new(WEBHOOK.encode(), HOOK_URL.encode() + payload, hashlib.sha256).digest()).decode()
+    return payload, {'x-square-hmacsha256-signature': signature, 'Content-Type': 'application/json'}
 
 
-def event(kind, obj):
-    return {'id': 'evt_' + secrets.token_hex(8), 'object': 'event', 'type': kind, 'data': {'object': obj}}
+def event(kind, obj_type, obj):
+    return {'merchant_id': 'MPRUEBA', 'type': kind, 'event_id': str(uuid.uuid4()), 'created_at': '2026-12-01T00:00:00Z',
+            'data': {'type': obj_type, 'id': obj.get('id'), 'object': {obj_type: obj}}}
+
+
+def fake(method, path, body=None):
+    conn = http.client.HTTPConnection('127.0.0.1', FAKE, timeout=10)
+    conn.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers={'Content-Type': 'application/json'})
+    return json.loads(conn.getresponse().read())
+
+
+def pay(order_id, **extra):
+    """Simula el cobro en Square y devuelve el pago, como lo mandaría Square en su aviso."""
+    return fake('POST', '/__pagar', {'order_id': order_id, **extra})['payment']
+
+
+def hook(kind, obj_type, obj):
+    payload, headers = signed(event(kind, obj_type, obj))
+    return request('POST', '/api/square/webhook', raw=payload, headers=headers, origin=None)
 
 
 def order_payload(key, drink='mont', quantity=1):
@@ -67,11 +85,12 @@ def main():
                          env={**env, 'AURUM_MODO': 'produccion'}, timeout=20)
     check('Producción sin configuración no arranca', bad.returncode != 0 and 'AURUM_PUBLIC_URL' in bad.stderr, bad.stderr[-200:])
 
-    fake = subprocess.Popen([sys.executable, str(ROOT / 'pruebas' / 'stripe_falso.py'), str(FAKE)])
+    fake_server = subprocess.Popen([sys.executable, str(ROOT / 'pruebas' / 'square_falso.py'), str(FAKE)])
     server = subprocess.Popen([sys.executable, 'servidor.py', runtime, str(PORT)], cwd=ROOT, env={**env,
         'AURUM_MODO': 'produccion', 'AURUM_PUBLIC_URL': f'https://{HOST}', 'AURUM_OWNER_KEY': OWNER,
-        'AURUM_STRIPE_SECRET_KEY': 'sk_test_prueba', 'AURUM_STRIPE_WEBHOOK_SECRET': WEBHOOK,
-        'AURUM_STRIPE_API_BASE': f'http://127.0.0.1:{FAKE}', 'AURUM_RUTA_MOSTRADOR': '/mostrador-prueba7k'},
+        'AURUM_SQUARE_ENV': 'sandbox', 'AURUM_SQUARE_ACCESS_TOKEN': 'EAAAprueba' + secrets.token_hex(16),
+        'AURUM_SQUARE_LOCATION_ID': LOCATION, 'AURUM_SQUARE_WEBHOOK_KEY': WEBHOOK,
+        'AURUM_SQUARE_API_BASE': f'http://127.0.0.1:{FAKE}', 'AURUM_RUTA_MOSTRADOR': '/mostrador-prueba7k'},
         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         for _ in range(50):
@@ -80,19 +99,18 @@ def main():
             except OSError:
                 time.sleep(0.2)
         status, mode, response = request('GET', '/api/modo')
-        check('Modo producción con pago real', mode.get('pago') == 'stripe' and mode.get('propietario') is True)
+        check('Modo producción con pago real', mode.get('pago') == 'square' and mode.get('propietario') is True)
         check('HSTS y protección contra incrustación', response.getheader('Strict-Transport-Security') and response.getheader('X-Frame-Options') == 'DENY')
         check('Otro dominio es rechazado', request('GET', '/api/modo', host='evil.test')[0] == 403)
         check('POST sin el origen del dominio es rechazado', request('POST', '/api/experiencia/estado', {'clave': str(uuid.uuid4())}, origin='https://evil.test')[0] == 403)
 
         key = str(uuid.uuid4())
         status, created, _ = request('POST', '/api/experiencia/registrar', order_payload(key))
-        check('El pedido crea una sesión de pago', status == 201 and str(created.get('pago_url', '')).startswith('https://checkout.stripe.com/'), str(created))
+        check('El pedido crea una página de pago de Square', status == 201 and str(created.get('pago_url', '')).startswith('https://sandbox.square.link/'), str(created))
         check('El pedido queda pendiente de pago', created.get('pedido', {}).get('payment_state') == 'pendiente')
         again = request('POST', '/api/experiencia/registrar', order_payload(key))[1]
-        sessions = json.loads(http.client.HTTPConnection('127.0.0.1', FAKE).request('GET', '/__sesiones') or b'{}') if False else None
-        conn = http.client.HTTPConnection('127.0.0.1', FAKE); conn.request('GET', '/__sesiones'); count = json.loads(conn.getresponse().read())['creadas']
-        check('Reintentar no crea otro cobro', again.get('pago_url') == created.get('pago_url') and count == 1, f'sesiones={count}')
+        count = fake('GET', '/__estado')['enlaces']
+        check('Reintentar no crea otro cobro', again.get('pago_url') == created.get('pago_url') and count == 1, f'enlaces={count}')
 
         # --- Acceso al mostrador: contraseña + app autenticadora ---
         check('El mostrador exige iniciar sesión', request('GET', '/api/pedidos')[0] == 401)
@@ -135,61 +153,79 @@ def main():
         status_qr = request('GET', '/api/qr/' + 'x' * 24 + '.png')[0]
         check('Sin pago no hay QR', status_qr == 404)
 
-        payload, headers = signed(event('checkout.session.completed', {}))
-        check('Webhook con firma falsa es rechazado', request('POST', '/api/stripe/webhook', raw=payload,
-              headers={**headers, 'Stripe-Signature': 't=1,v1=deadbeef'}, origin=None)[0] == 400)
+        payload, headers = signed(event('payment.updated', 'payment', {'id': 'x'}))
+        check('Webhook con firma falsa es rechazado', request('POST', '/api/square/webhook', raw=payload,
+              headers={**headers, 'x-square-hmacsha256-signature': base64.b64encode(b'falsa').decode()}, origin=None)[0] == 400)
 
-        session_id = created['pago_url'].rsplit('/', 1)[1]
-        wrong = {'id': session_id, 'object': 'checkout.session', 'client_reference_id': key, 'payment_status': 'paid',
-                 'amount_total': 1, 'currency': 'usd', 'payment_intent': 'pi_test_1'}
-        payload, headers = signed(event('checkout.session.completed', wrong))
-        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
+        db = sqlite3.connect(Path(runtime) / 'pedidos.sqlite3')
+        order_id = db.execute('SELECT pago_orden FROM orders WHERE request_id = ?', (key,)).fetchone()[0]
+        wrong = pay(order_id, amount=1)
+        hook('payment.updated', 'payment', wrong)
         state = request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']['payment_state']
         check('Un importe distinto no acredita el pago', state == 'pendiente', state)
+        other_place = pay(order_id, location_id='OTRAUBICACION')
+        hook('payment.updated', 'payment', other_place)
+        state = request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']['payment_state']
+        check('Un cobro de otra ubicación no acredita el pago', state == 'pendiente', state)
 
-        right = {**wrong, 'amount_total': 550}
-        payload, headers = signed(event('checkout.session.completed', right))
-        status = request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)[0]
+        right = pay(order_id)
+        right_event = event('payment.updated', 'payment', right)
+        payload, headers = signed(right_event)
+        status = request('POST', '/api/square/webhook', raw=payload, headers=headers, origin=None)[0]
         result = request('POST', '/api/experiencia/estado', {'clave': key})[1]
-        check('El webhook correcto confirma el pago', status == 200 and result['pedido']['payment_state'] == 'pagado' and result['pedido']['paid_at'])
+        check('El aviso correcto de Square confirma el pago', status == 200 and result['pedido']['payment_state'] == 'pagado' and result['pedido']['paid_at'])
         check('Con pago confirmado hay QR', request('GET', result['qr'])[0] == 200)
         listed = request('GET', '/api/pedidos', cookie=cookie)[1]
         check('Con pago confirmado llega al mostrador', len(listed) == 1 and listed[0]['customer_name'] == 'Ana María')
-        check('Los datos de Stripe no salen al navegador', 'stripe_url' not in result['pedido'] and 'stripe_session' not in listed[0])
-        payload, headers = signed(event('checkout.session.completed', right))
-        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
-        check('Un evento repetido no cambia nada', request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']['paid_at'] == result['pedido']['paid_at'])
+        check('Los datos de Square no salen al navegador', not any(k in result['pedido'] for k in ('pago_url', 'pago_orden', 'pago_id'))
+              and not any(k in listed[0] for k in ('pago_url', 'pago_orden', 'pago_id')))
+        repeated = request('POST', '/api/square/webhook', raw=payload, headers=headers, origin=None)[1]
+        check('Un aviso repetido se reconoce y no cambia nada', repeated.get('repetido') is True and
+              request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']['paid_at'] == result['pedido']['paid_at'])
+
+        # Si el aviso de Square tarda o se pierde, el servidor consulta a Square al revisar el estado.
+        key_late = str(uuid.uuid4())
+        request('POST', '/api/experiencia/registrar', order_payload(key_late, 'saffron'))
+        late_order = db.execute('SELECT pago_orden FROM orders WHERE request_id = ?', (key_late,)).fetchone()[0]
+        pay(late_order)
+        late = request('POST', '/api/experiencia/estado', {'clave': key_late})[1]['pedido']['payment_state']
+        check('Sin aviso, el servidor confirma el pago consultando a Square', late == 'pagado', late)
 
         key2 = str(uuid.uuid4())
-        second = request('POST', '/api/experiencia/registrar', order_payload(key2, 'saffron'))[1]
-        payload, headers = signed(event('checkout.session.expired', {'id': second['pago_url'].rsplit('/', 1)[1], 'client_reference_id': key2}))
-        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
+        request('POST', '/api/experiencia/registrar', order_payload(key2, 'saffron'))
+        with db:
+            db.execute('UPDATE orders SET created_at = created_at - 40 * 60000 WHERE request_id = ?', (key2,))
         status, body, _ = request('POST', '/api/experiencia/registrar', order_payload(key2, 'saffron'))
-        check('Una sesión vencida pide confirmar de nuevo', status == 409 and body.get('pago_vencido') is True)
+        check('Una reserva de pago vencida pide confirmar de nuevo y anula la página de pago',
+              status == 409 and body.get('pago_vencido') is True and fake('GET', '/__estado')['anulados'] == 1, f'{status} {body}')
 
-        payload, headers = signed(event('charge.refunded', {'payment_intent': 'pi_test_1', 'amount': 550, 'amount_refunded': 550}))
-        request('POST', '/api/stripe/webhook', raw=payload, headers=headers, origin=None)
+        # Reembolso total hecho desde el panel de Square: bloquea la entrega.
+        conn_fake = http.client.HTTPConnection('127.0.0.1', FAKE, timeout=10)
+        conn_fake.request('POST', '/v2/refunds', body=json.dumps({'idempotency_key': 'panel-' + secrets.token_hex(8), 'payment_id': right['id'],
+                          'amount_money': {'amount': 550, 'currency': 'USD'}}).encode(),
+                          headers={'Authorization': 'Bearer x', 'Square-Version': '2026-08-19', 'Content-Type': 'application/json'})
+        panel_refund = json.loads(conn_fake.getresponse().read())['refund']
+        hook('refund.updated', 'refund', panel_refund)
         refunded = request('POST', '/api/experiencia/estado', {'clave': key})[1]['pedido']
         check('Un reembolso total bloquea la entrega', refunded['payment_state'] == 'reembolsado' and refunded['refund_blocks_pickup'] == 1)
         check('El pedido viejo de una bebida no existe en producción', request('POST', '/api/registrar', {'clave': str(uuid.uuid4())})[0] == 404)
-        # --- Cancelación y reembolso por bebida con Stripe (falso) ---
+        check('La ruta de Stripe ya no existe en producción', request('POST', '/api/stripe/webhook', raw=b'{}', origin=None,
+              headers={'Content-Type': 'application/json'})[0] in (403, 404))
+        # --- Cancelación y reembolso por bebida con Square (falso) ---
         def paid_order(drinks):
             new_key = str(uuid.uuid4())
             payload = order_payload(new_key); payload['items'] = drinks
-            made = request('POST', '/api/experiencia/registrar', payload)[1]
-            session = made['pago_url'].rsplit('/', 1)[1]
-            total = sum({'mont': 550, 'latte-16': 550, 'americano': 375}[d['id']] * d['cantidad'] for d in drinks)
-            body, headers = signed(event('checkout.session.completed', {'id': session, 'object': 'checkout.session', 'client_reference_id': new_key,
-                                   'payment_status': 'paid', 'amount_total': total, 'currency': 'usd', 'payment_intent': 'pi_' + new_key[:8]}))
-            request('POST', '/api/stripe/webhook', raw=body, headers=headers, origin=None)
+            request('POST', '/api/experiencia/registrar', payload)
+            square_order = db.execute('SELECT pago_orden FROM orders WHERE request_id = ?', (new_key,)).fetchone()[0]
+            hook('payment.updated', 'payment', pay(square_order))
             return new_key
         def fake_refunds():
-            conn = http.client.HTTPConnection('127.0.0.1', FAKE); conn.request('GET', '/__sesiones'); return json.loads(conn.getresponse().read())
+            return fake('GET', '/__estado')
         key3 = paid_order([{'id': 'americano', 'cantidad': 1}])
         before = fake_refunds()
         status, cancelled, _ = request('POST', '/api/experiencia/cancelar', {'clave': key3})
         after = fake_refunds()
-        check('Cancelar a tiempo reembolsa el total en Stripe', status == 200 and cancelled['pedido']['estado'] == 'Cancelado'
+        check('Cancelar a tiempo reembolsa el total en Square', status == 200 and cancelled['pedido']['estado'] == 'Cancelado'
               and after['reembolsado'] - before['reembolsado'] == 375 and cancelled['pedido']['payment_state'] == 'reembolsado', str(cancelled)[:160])
         check('No se cancela dos veces', request('POST', '/api/experiencia/cancelar', {'clave': key3})[0] == 409)
         key4 = paid_order([{'id': 'mont', 'cantidad': 2}, {'id': 'latte-16', 'cantidad': 1}])
@@ -206,7 +242,7 @@ def main():
         r3 = request('POST', '/api/reembolsar', {'id': order4['id'], 'linea': 0}, cookie=cookie)
         after = fake_refunds()
         check('Reembolso por bebida: una unidad a la vez y nunca más de las pedidas', (r1[0], r2[0], r3[0]) == (200, 200, 409)
-              and after['reembolsado'] - before['reembolsado'] == 1100, f'{r1[0]} {r2[0]} {r3[0]}')
+              and after['reembolsado'] - before['reembolsado'] == 1100, f'{r1[0]} {r2[0]} {r3[0]} {r1[1]}')
         check('Reembolsar exige sesión del mostrador', request('POST', '/api/reembolsar', {'id': order4['id'], 'linea': 1})[0] == 401)
         # --- Protección contra abuso ---
         def new_order(address, qty=1, pickup=None):
@@ -237,8 +273,8 @@ def main():
         after_all = request('GET', '/api/pedidos', cookie=cookie)
         check('Cerrar sesión en todos deja fuera incluso a este dispositivo', after_all[0] == 401, f'revocar={revoked[0]} {revoked[1]} · después={after_all[0]}')
     finally:
-        server.terminate(); fake.terminate()
-        server.wait(5); fake.wait(5)
+        server.terminate(); fake_server.terminate()
+        server.wait(5); fake_server.wait(5)
     print(f'\n{len(FAILS)} fallas' if FAILS else '\nTodo correcto')
     sys.exit(1 if FAILS else 0)
 

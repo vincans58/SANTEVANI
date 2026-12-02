@@ -13,3 +13,6 @@ __pycache__/
 *.pem
 *.key
 *.cer
+
+# Capturas que generan las pruebas
+AURUM_Demo/pruebas/ultima_*.png

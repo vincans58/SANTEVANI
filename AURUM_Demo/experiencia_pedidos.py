@@ -1,4 +1,4 @@
-"""Catálogo e importes ficticios de la experiencia local, separados de Stripe."""
+"""Catálogo e importes ficticios de la experiencia local, separados del procesador de pago."""
 import clientes
 
 # Menú de lanzamiento V4 (noviembre 2026): 6 bebidas. Cada combinación que se cobra tiene su propia clave.

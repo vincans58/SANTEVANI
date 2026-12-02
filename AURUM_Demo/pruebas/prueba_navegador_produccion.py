@@ -1,38 +1,48 @@
 """Recorrido del cliente en modo producción, en un navegador real (Playwright).
 
 El navegador cree estar en https://aurum.test; las peticiones se desvían al servidor local
-y la salida a Stripe se intercepta: se firma el webhook de pago y se vuelve a la página.
+y la salida a la página de pago de Square se intercepta: se simula el cobro en el Square falso,
+se firma el aviso (webhook) y se vuelve a la página.
 Uso: python3 pruebas/prueba_navegador_produccion.py   (requiere playwright)
 """
-import asyncio, hashlib, hmac, http.client, json, os, re, secrets, subprocess, sys, tempfile, time
+import asyncio, base64, hashlib, hmac, http.client, json, os, re, secrets, sqlite3, subprocess, sys, tempfile, time, uuid
 from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT, FAKE, HOST = 8792, 12112, 'aurum.test'
-WEBHOOK = 'whsec_' + secrets.token_hex(16)
+WEBHOOK = secrets.token_urlsafe(24)
+LOCATION = 'LNAVEGADOR8X'
+RUNTIME = tempfile.mkdtemp()
 SPANISH = re.compile(r'[¿¡ñáéíóú]|\b(tu|tus|de la|el pedido|para|pedido|bebidas|recoger|pago)\b', re.I)
 
 
-def webhook(session_id, key, amount):
-    obj = {'id': session_id, 'object': 'checkout.session', 'client_reference_id': key, 'payment_status': 'paid',
-           'amount_total': amount, 'currency': 'usd', 'payment_intent': 'pi_test_nav'}
-    payload = json.dumps({'id': 'evt_nav', 'object': 'event', 'type': 'checkout.session.completed', 'data': {'object': obj}}).encode()
-    stamp = str(int(time.time()))
-    sig = hmac.new(WEBHOOK.encode(), f'{stamp}.'.encode() + payload, hashlib.sha256).hexdigest()
+def webhook(key):
+    """Cobra la orden de Square del pedido en el Square falso y manda el aviso firmado al servidor."""
+    order_id = sqlite3.connect(Path(RUNTIME) / 'pedidos.sqlite3').execute(
+        'SELECT pago_orden FROM orders WHERE request_id = ?', (key,)).fetchone()[0]
+    conn = http.client.HTTPConnection('127.0.0.1', FAKE)
+    conn.request('POST', '/__pagar', body=json.dumps({'order_id': order_id}).encode(), headers={'Content-Type': 'application/json'})
+    payment = json.loads(conn.getresponse().read())['payment']
+    event = {'merchant_id': 'M', 'type': 'payment.updated', 'event_id': str(uuid.uuid4()),
+             'data': {'type': 'payment', 'id': payment['id'], 'object': {'payment': payment}}}
+    payload = json.dumps(event).encode()
+    url = f'https://{HOST}/api/square/webhook'
+    sig = base64.b64encode(hmac.new(WEBHOOK.encode(), url.encode() + payload, hashlib.sha256).digest()).decode()
     conn = http.client.HTTPConnection('127.0.0.1', PORT)
-    conn.request('POST', '/api/stripe/webhook', body=payload, headers={'Host': HOST, 'Content-Type': 'application/json',
-                                                                       'Stripe-Signature': f't={stamp},v1={sig}'})
+    conn.request('POST', '/api/square/webhook', body=payload, headers={'Host': HOST, 'Content-Type': 'application/json',
+                                                                       'x-square-hmacsha256-signature': sig})
     return conn.getresponse().status
 
 
 async def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith('AURUM_')}
-    fake = subprocess.Popen([sys.executable, str(ROOT / 'pruebas' / 'stripe_falso.py'), str(FAKE)])
-    server = subprocess.Popen([sys.executable, 'servidor.py', tempfile.mkdtemp(), str(PORT)], cwd=ROOT, env={**env,
+    fake = subprocess.Popen([sys.executable, str(ROOT / 'pruebas' / 'square_falso.py'), str(FAKE)])
+    server = subprocess.Popen([sys.executable, 'servidor.py', RUNTIME, str(PORT)], cwd=ROOT, env={**env,
         'AURUM_MODO': 'produccion', 'AURUM_PUBLIC_URL': f'https://{HOST}', 'AURUM_OWNER_KEY': secrets.token_urlsafe(32),
-        'AURUM_STRIPE_SECRET_KEY': 'sk_test_nav', 'AURUM_STRIPE_WEBHOOK_SECRET': WEBHOOK,
-        'AURUM_STRIPE_API_BASE': f'http://127.0.0.1:{FAKE}'})
+        'AURUM_SQUARE_ENV': 'sandbox', 'AURUM_SQUARE_ACCESS_TOKEN': 'EAAAnavegador' + secrets.token_hex(16),
+        'AURUM_SQUARE_LOCATION_ID': LOCATION, 'AURUM_SQUARE_WEBHOOK_KEY': WEBHOOK,
+        'AURUM_SQUARE_API_BASE': f'http://127.0.0.1:{FAKE}'})
     time.sleep(1.5)
     fails = []
     try:
@@ -47,15 +57,14 @@ async def main():
                 await route.fulfill(response=response)
             await ctx.route(f'https://{HOST}/**', local)
             paid = {}
-            async def stripe_checkout(route):
-                session_id = route.request.url.rsplit('/', 1)[1]
+            async def square_checkout(route):
                 key = paid['key']
                 await asyncio.sleep(0.2)
-                paid['status'] = webhook(session_id, key, paid['amount'])
-                # Stripe redirige al success_url; se imita con una página que vuelve al sitio.
+                paid['status'] = webhook(key)
+                # Square redirige al redirect_url; se imita con una página que vuelve al sitio.
                 back = f'https://{HOST}/experiencia.html#pedido={key}'
                 await route.fulfill(status=200, content_type='text/html', body=f'<script>location.replace({json.dumps(back)})</script>')
-            await ctx.route('https://checkout.stripe.com/**', stripe_checkout)
+            await ctx.route('https://sandbox.square.link/**', square_checkout)
             page = await ctx.new_page(); errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
             await page.goto(f'https://{HOST}/#bebidas', wait_until='load'); await page.wait_for_timeout(900)
