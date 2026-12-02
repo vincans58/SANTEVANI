@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import json
+import sys
 import urllib.error
 import urllib.request
 
@@ -43,8 +44,11 @@ class Square:
             except ValueError:
                 errors = []
             codes = ','.join(e.get('code', '?') for e in errors) or str(exc.code)
+            detail = '; '.join(f"{e.get('code', '?')} {e.get('field', '')} {e.get('detail', '')}".strip() for e in errors)[:400]
+            print(f'Square {method} {path.split("?")[0]} → {exc.code}: {detail or codes}', file=sys.stderr, flush=True)
             raise PaymentError(f'Square respondió {exc.code} ({codes}).') from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            print(f'Square {method} {path.split("?")[0]} → sin conexión: {exc}', file=sys.stderr, flush=True)
             raise PaymentError('No pudimos comunicarnos con Square.') from exc
         return json.loads(raw) if raw else {}
 

@@ -60,3 +60,6 @@ body.v11-dock-on .footer{padding-bottom:104px;}
 /* 5. Fuera de horario: aviso antes de confirmar. */
 .pickup-closed{margin:0 0 12px;padding:10px 12px;border-left:2px solid #622b36;background:#f3e8e2;color:#4a2a2f;font:500 13px/1.45 var(--font-text);}
 @media (max-width:640px){.customer-ticket::before{font-size:20px;letter-spacing:.26em;}.customer-ticket>.customer-paper,.customer-ticket>.customer-summary{padding-inline:18px;}}
+
+/* Logo de la ficha de bebida: una sola línea a cualquier ancho */
+.aurum-product-stage .aps-top>span{white-space:nowrap;letter-spacing:.42em;font-size:clamp(16px,1.6vw,23px);}

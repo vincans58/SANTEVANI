@@ -24,14 +24,20 @@
     'Demo local: usa datos de ejemplo. No se envía un correo ni se confirma una reserva o disponibilidad.': '',
     'Demo: no se envía ningún correo ni se genera un pase real.': '',
     'Podrás verla en el panel interno de esta demo.': 'Te responderemos por email.',
-    'Guardar consulta de prueba ↗': 'Enviar consulta ↗'
+    'Guardar consulta de prueba ↗': 'Enviar consulta ↗',
+    'DEMO LOCAL · IMPORTES FICTICIOS': 'PRECIOS DE MUESTRA'
   };
+  // Los textos pueden estar en inglés (idioma.js traduce al cargar): se busca su forma en español
+  // y el reemplazo se escribe en el idioma activo.
+  const i18n = () => window.AurumI18n;
+  const canonical = value => (i18n()?.es ? i18n().es(value) : value);
+  const shown = value => (value && i18n()?.t ? i18n().t(value) : value);
   function apply(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const hits = [];
-    while (walker.nextNode()) { const value = walker.currentNode.nodeValue.trim(); if (value in LIVE) hits.push(walker.currentNode); }
+    while (walker.nextNode()) { const value = canonical(walker.currentNode.nodeValue.trim()); if (value in LIVE) hits.push(walker.currentNode); }
     for (const node of hits) {
-      const next = LIVE[node.nodeValue.trim()];
+      const next = shown(LIVE[canonical(node.nodeValue.trim())]);
       node.nodeValue = next;
       const holder = node.parentElement;
       if (!next && holder && !holder.textContent.trim()) holder.hidden = true;
@@ -45,10 +51,8 @@
     if (!mode.sms) {
       const consent = document.getElementById('customer-sms');
       if (consent) { consent.checked = false; consent.closest('label').hidden = true; }
-      const hint = document.getElementById('customer-phone-hint');
-      if (hint) hint.textContent = 'Para identificar tu pedido al recogerlo.';
-      for (const item of document.querySelectorAll('.customer-how li'))
-        if (item.textContent.includes('SMS')) item.textContent = 'Aquí verás cuando esté listo.';
+      LIVE['Para identificar tu pedido. Solo te escribimos si lo aceptas abajo.'] = 'Para identificar tu pedido al recogerlo.';
+      LIVE['Te avisamos por SMS si lo activas; también lo ves aquí.'] = 'Aquí verás cuando esté listo.';
     }
     apply(document.body);
     new MutationObserver(changes => {

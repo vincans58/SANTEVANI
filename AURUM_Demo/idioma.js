@@ -250,6 +250,7 @@
     'Ver mi código':'View my code',
     'Para identificar tu pedido al recogerlo.': 'So we can identify your order at pickup.',
     'Aquí verás cuando esté listo.': 'You’ll see here when it’s ready.',
+    'PRECIOS DE MUESTRA': 'SAMPLE PRICES',
     'Ritual nº':'Ritual no.',
     '1 bebida elegida':'1 drink selected',
     'bebidas elegidas':'drinks selected',
@@ -357,7 +358,7 @@
     if(document.body.classList.contains('customer-page'))document.title=lang==='en'?'Your order · Santevani Specialty Coffee':'Tu pedido · Santevani Specialty Coffee';
     dispatchEvent(new CustomEvent('aurum:language',{detail:{lang}}));
   }
-  window.AurumI18n={get lang(){return lang;},t:text,set,translate};
+  window.AurumI18n={get lang(){return lang;},t:text,es:value=>reverse.get(value)||value,set,translate};
   document.documentElement.lang=lang;
   if(document.body.classList.contains('customer-page'))document.title=lang==='en'?'Your order · Santevani Specialty Coffee':'Tu pedido · Santevani Specialty Coffee';
   document.addEventListener('click',event=>{if(event.target.closest('.language-toggle'))set(lang==='en'?'es':'en');});
