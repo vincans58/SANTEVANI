@@ -63,3 +63,6 @@ body.v11-dock-on .footer{padding-bottom:104px;}
 
 /* Logo de la ficha de bebida: una sola línea a cualquier ancho */
 .aurum-product-stage .aps-top>span{white-space:nowrap;letter-spacing:.42em;font-size:clamp(16px,1.6vw,23px);}
+
+/* En producción el pase de pedido en Wallet aún no está activo: el pase disponible es el de miembro */
+.aurum-live .customer-wallet-soon{display:none !important;}

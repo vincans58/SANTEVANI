@@ -554,8 +554,14 @@
     const again = {nombre: shownOrder.customer_name, items: shownOrder.items.map(i=>({id:i.id, cantidad:i.cantidad, para:i.para||[]}))};
     if (Cliente.repeat(again)) location.href = '/experiencia.html';
   });
-  $('customer-qr').addEventListener('error',()=>{$('customer-qr-error').hidden=false;});
-  $('customer-qr').addEventListener('load',()=>{$('customer-qr-error').hidden=true;});
+  // Al volver de la página de pago, el QR puede pedirse antes de que el pago quede registrado:
+  // se reintenta solo unas veces antes de mostrar el aviso.
+  let qrTries=0;
+  $('customer-qr').addEventListener('error',()=>{
+    if(qrTries<8){qrTries+=1;setTimeout(()=>{const path=$('customer-qr').dataset.path;if(path)$('customer-qr').src=path+'?reintento='+Date.now();},2500);return;}
+    $('customer-qr-error').hidden=false;
+  });
+  $('customer-qr').addEventListener('load',()=>{qrTries=0;$('customer-qr-error').hidden=true;});
   $('customer-qr-retry').addEventListener('click',()=>{
     $('customer-qr').src=$('customer-qr').dataset.path+'?reintento='+Date.now();
   });
