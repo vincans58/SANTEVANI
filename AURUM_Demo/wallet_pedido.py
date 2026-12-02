@@ -105,8 +105,8 @@ class PassIssuer:
             'passTypeIdentifier': self.pass_type,
             'teamIdentifier': self.team,
             'serialNumber': 'pedido-' + order['request_id'],
-            'organizationName': 'AURUM Specialty Coffee',
-            'description': f"Pase de retiro AURUM · Pedido {order_reference(order)}",
+            'organizationName': 'Santevani Specialty Coffee',
+            'description': f"Pase de retiro Santevani · Pedido {order_reference(order)}",
             'backgroundColor': 'rgb(27, 52, 45)',
             'foregroundColor': 'rgb(255, 247, 235)',
             'labelColor': 'rgb(212, 186, 148)',
@@ -124,7 +124,7 @@ class PassIssuer:
                     {'key': 'drink', 'label': 'BEBIDA', 'value': f"{quantity} × {order['bebida']}"}
                 ],
                 'backFields': [{
-                    'key': 'instructions', 'label': 'AURUM SPECIALTY COFFEE',
+                    'key': 'instructions', 'label': 'SANTEVANI SPECIALTY COFFEE',
                     'value': 'Muestra el QR al recoger tu pedido. ' +
                              ('Este pedido es de prueba.' if simulated else 'Conserva tu comprobante de compra.')
                 }]

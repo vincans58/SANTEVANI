@@ -1,6 +1,6 @@
-# AURUM Specialty Coffee V10.10 · Demo local
+# Santevani Specialty Coffee V10.10 · Demo local
 
-Versión del 6 de noviembre de 2026. AURUM CLUB se presenta como comunidad y lista de interés, sin niveles ni numeración. Coffee Cart muestra una cubierta opaca y permite probar una consulta de evento o la lista de apertura. El mostrador incluye los registros en «Club y eventos».
+Versión del 6 de noviembre de 2026. SANTEVANI CLUB se presenta como comunidad y lista de interés, sin niveles ni numeración. Coffee Cart muestra una cubierta opaca y permite probar una consulta de evento o la lista de apertura. El mostrador incluye los registros en «Club y eventos».
 
 ## Abrir la experiencia actual
 

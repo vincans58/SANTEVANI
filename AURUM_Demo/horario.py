@@ -105,10 +105,10 @@ def ics(order, reference):
     """Evento de calendario para la recogida (sin lugar: aún no se publica)."""
     stamp = lambda ms: datetime.fromtimestamp(ms / 1000, ZoneInfo('UTC')).strftime('%Y%m%dT%H%M%SZ')
     language = order.get('customer_language') or 'es'
-    summary = f'Recoger tu ritual AURUM · {reference}' if language == 'es' else f'Pick up your AURUM ritual · {reference}'
+    summary = f'Recoger tu ritual Santevani · {reference}' if language == 'es' else f'Pick up your Santevani ritual · {reference}'
     note = 'Muestra tu QR al recoger.' if language == 'es' else 'Show your QR at pickup.'
     return '\r\n'.join([
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AURUM Specialty Coffee//Recogida//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Santevani Specialty Coffee//Recogida//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
         'BEGIN:VEVENT', f"UID:{order['request_id']}@aurum", f'DTSTAMP:{stamp(order["created_at"])}',
         f"DTSTART:{stamp(order['pickup_at'])}", f"DTEND:{stamp(order['pickup_end'])}",
         f'SUMMARY:{summary}', f'DESCRIPTION:{note}',

@@ -1,4 +1,4 @@
-/* AURUM V10.10: opening and confirmation integration on the V10.9 prototype. */
+/* SANTEVANI V10.10: opening and confirmation integration on the V10.9 prototype. */
 .aurum-v110{--aurum-nav-height:76px;--aurum-awning-height:25px;--aurum-awning-width:92px;--aurum-awning-gap:0px;--aurum-masthead-height:calc(var(--aurum-nav-height) + var(--aurum-awning-height) + var(--aurum-awning-gap));--aurum-canopy:#622b36;--aurum-canopy-shadow:#35242a;}
 /* The navigation and scalloped edge form one canopy above the film. */
 .aurum-v110 .site-header{height:var(--aurum-masthead-height);padding-bottom:var(--aurum-awning-gap);overflow:hidden;background:var(--aurum-canopy);}
@@ -248,3 +248,6 @@
   .aurum-seal-screen[open] :is(.aurum-seal-stamp, .aurum-seal-wax),
   .aurum-seal-screen[open] .aurum-seal-stage::after { animation: none; }
 }
+
+/* Santevani: el logotipo tiene nueve letras (AURUM tenía cinco); en pantallas angostas se ajusta para no cortarse. */
+.foot-logo{font-size:clamp(30px,10.5vw,53px);letter-spacing:clamp(.08em,1.2vw,.17em);white-space:nowrap;max-width:100%;}

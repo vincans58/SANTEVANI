@@ -45,7 +45,7 @@ try:
     check('Aviso antes de Listo rechazado', call('POST', '/api/avisar', {'id': oid})[0] == 409)
     check('Listo', call('POST', '/api/listo', {'id': oid})[0] == 200)
     status, notice = call('POST', '/api/avisar', {'id': oid})
-    check('Aviso de un SMS con el primer nombre', status == 200 and notice['segmentos'] == 1 and notice['mensaje_sms'].startswith('AURUM: Ana,'))
+    check('Aviso de un SMS con el primer nombre', status == 200 and notice['segmentos'] == 1 and notice['mensaje_sms'].startswith('SANTEVANI: Ana,'))
     first = call('POST', '/api/experiencia/llegue', {'clave': key})[1]['pedido']['arrived_at']
     time.sleep(1.1)
     check('La hora de llegada no cambia al repetir', call('POST', '/api/experiencia/llegue', {'clave': key})[1]['pedido']['arrived_at'] == first)

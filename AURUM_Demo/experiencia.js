@@ -318,7 +318,7 @@
       $('customer-qr').src = result.qr;
     }
     $('customer-download').href = result.qr;
-    $('customer-download').download = 'AURUM-'+order.referencia+'.png';
+    $('customer-download').download = 'SANTEVANI-'+order.referencia+'.png';
     $('customer-code').hidden = closed;
     $('customer-collected').hidden = !closed;
     $('customer-qr-title').textContent = closed ? 'Un ritual compartido.' : 'Tu código de retiro.';

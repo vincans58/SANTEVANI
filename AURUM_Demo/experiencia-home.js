@@ -4,7 +4,7 @@
   const currency = new Intl.NumberFormat('es-US', {style:'currency',currency:'USD'});
   document.body.classList.add('customer-not-live');
   const invitation=document.createElement('a');
-  invitation.className='customer-first-access club-join';invitation.href='#club';invitation.textContent='Descubrir AURUM CLUB ↗';
+  invitation.className='customer-first-access club-join';invitation.href='#club';invitation.textContent='Descubrir Santevani CLUB ↗';
   document.querySelector('.aof-bottom').prepend(invitation);
   invitation.addEventListener('click',()=>$('closebag').click());
   async function start() {

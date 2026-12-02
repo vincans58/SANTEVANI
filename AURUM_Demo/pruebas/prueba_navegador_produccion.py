@@ -97,7 +97,7 @@ async def main():
             leftovers = await page.evaluate("""() => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
               while (w.nextNode()) { const n = w.currentNode, el = n.parentElement, t = n.nodeValue.trim();
                 if (!t || !el || el.closest('[data-no-translate],script,style,[hidden]') || !el.offsetParent) continue; out.push(t); } return out; }""")
-            spanish = [t for t in leftovers if SPANISH.search(t) and 'AURUM' not in t and 'Ana' not in t]
+            spanish = [t for t in leftovers if SPANISH.search(t) and 'SANTEVANI' not in t and 'Ana' not in t]
             if spanish: fails.append('sin traducir: ' + ' | '.join(spanish[:6]))
             if errors: fails.append('errores JS: ' + '; '.join(errors))
             await browser.close()

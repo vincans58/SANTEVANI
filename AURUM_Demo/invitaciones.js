@@ -18,7 +18,7 @@
       e.preventDefault();
       const button=state.form.querySelector('[type="submit"]');
       if(button.disabled||!available)return;
-      button.disabled=true;state.feedback.textContent=state===club?'Uniéndote a AURUM CLUB…':'Guardando tu interés…';
+      button.disabled=true;state.feedback.textContent=state===club?'Uniéndote a Santevani CLUB…':'Guardando tu interés…';
       try{
         if(!state.key){state.key=crypto.randomUUID();try{localStorage.setItem(state.storage,state.key);}catch{}}
         const f=state.form.elements;

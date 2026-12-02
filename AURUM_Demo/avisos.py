@@ -15,8 +15,8 @@ GSM7 = set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&
 # Sin tildes en las palabras fijas: «á í ó ú» sacan el mensaje del alfabeto GSM-7
 # y reducen el segmento de 160 a 70 caracteres (se cobraría doble o triple).
 TEMPLATES = {
-    'es': 'AURUM: {nombre}, tu pedido {ref} te espera. Muestra tu QR al recogerlo. Responde STOP para no recibir avisos.',
-    'en': 'AURUM: {nombre}, your order {ref} is ready. Show your QR at pickup. Reply STOP to opt out.',
+    'es': 'SANTEVANI: {nombre}, tu pedido {ref} te espera. Muestra tu QR al recogerlo. Responde STOP para no recibir avisos.',
+    'en': 'SANTEVANI: {nombre}, your order {ref} is ready. Show your QR at pickup. Reply STOP to opt out.',
 }
 
 

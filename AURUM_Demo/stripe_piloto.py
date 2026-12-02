@@ -1,4 +1,4 @@
-"""Stripe Checkout adapter for the local AURUM sandbox."""
+"""Stripe Checkout adapter for the local Santevani sandbox."""
 import hashlib
 import hmac
 import json

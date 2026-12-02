@@ -8,12 +8,12 @@ import clientes
 MILK = 'Leche'
 _SPEC = [
     # clave, producto, nombre, tamaño, precio, foto, descripción, ingredientes, alérgenos
-    ('mont', 'mont', 'Mont Blanc', '12 oz', 550, 'assets/foto-mont-blanc.jpg', 'Espresso · chocolate oscuro · crema AURUM',
-     'Espresso, chocolate oscuro, leche 2 %, crema AURUM (crema, leche y vainilla), hielo. Nibs de cacao opcionales.', MILK),
+    ('mont', 'mont', 'Mont Blanc', '12 oz', 550, 'assets/foto-mont-blanc.jpg', 'Espresso · chocolate oscuro · crema Santevani',
+     'Espresso, chocolate oscuro, leche 2 %, crema Santevani (crema, leche y vainilla), hielo. Nibs de cacao opcionales.', MILK),
     ('saffron', 'saffron', 'Saffron Latte', '12 oz', 650, 'assets/foto-saffron-latte.jpg', 'Espresso · azafrán natural · miel de azahar · leche',
      'Espresso, infusión de azafrán natural, miel de azahar, leche 2 %, hielo.', MILK),
-    ('einsp', 'einsp', 'Einspanner', '12 oz', 550, 'assets/foto-einspanner.jpg', 'Espresso · café frío · crema AURUM',
-     'Espresso, agua fría, hielo, crema AURUM (crema, leche y vainilla).', MILK),
+    ('einsp', 'einsp', 'Einspanner', '12 oz', 550, 'assets/foto-einspanner.jpg', 'Espresso · café frío · crema Santevani',
+     'Espresso, agua fría, hielo, crema Santevani (crema, leche y vainilla).', MILK),
     ('chai-mex-12', 'chai', 'Masala Chai Mexican', '12 oz', 500, 'assets/foto-masala-chai.jpg', 'Canela · toque de cacao',
      'Concentrado de chai especiado, leche 2 %, chocolate, canela, hielo.', MILK),
     ('chai-mex-16', 'chai', 'Masala Chai Mexican', '16 oz', 575, 'assets/foto-masala-chai.jpg', 'Canela · toque de cacao',

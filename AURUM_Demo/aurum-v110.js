@@ -16,7 +16,7 @@
  film.muted=true;film.defaultMuted=true;film.loop=false;
  function showScene(n){
   if(n===scene)return;scene=n;copy.dataset.scene=String(n);
-  title.innerHTML=n===0?'You didn’t<br>start this.':n===1?'You inherited it.':'AURUM';
+  title.innerHTML=n===0?'You didn’t<br>start this.':n===1?'You inherited it.':'SANTEVANI';
   tagline.hidden=n!==2;counter.textContent='0'+(n+1)+' / 03';
  }
  function controls(){

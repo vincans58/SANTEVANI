@@ -1,8 +1,8 @@
-# AURUM Specialty Coffee V10.10 · Pedidos simulados
+# Santevani Specialty Coffee V10.10 · Pedidos simulados
 
-## AURUM CLUB y Coffee Cart · versión actual del 6 de noviembre
+## SANTEVANI CLUB y Coffee Cart · versión actual del 6 de noviembre
 
-**AURUM CLUB se presenta como comunidad y lista de interés.** Se retiraron de la experiencia pública Member / Reserve / Private, la numeración, el contador Founding y la promesa de primeros 100. Los niveles se conservan como una idea futura; no están lanzados. No se activan puntos, recompensas ni Wallet. El formulario actual solo pide nombre y email. Guarda un interés de demostración, no una membresía.
+**SANTEVANI CLUB se presenta como comunidad y lista de interés.** Se retiraron de la experiencia pública Member / Reserve / Private, la numeración, el contador Founding y la promesa de primeros 100. Los niveles se conservan como una idea futura; no están lanzados. No se activan puntos, recompensas ni Wallet. El formulario actual solo pide nombre y email. Guarda un interés de demostración, no una membresía.
 
 **Coffee Cart tiene consulta y lista de apertura.** «Consultar mi evento» abre nombre, email y ciudad obligatorios, con tipo, fecha, invitados y nota opcionales. «Prefiero conocer la apertura» solo pide nombre y email. Cambiar entre opciones oculta y desactiva los campos que no hacen falta. Las confirmaciones no prometen reserva, precio, disponibilidad ni envío de correo.
 
@@ -22,7 +22,7 @@ El proyecto sigue local. Para publicar los formularios habrá que autorizar aloj
 
 ## Experiencia del cliente · versión actual del 6 de noviembre
 
-**Wallet está en pausa.** El recorrido principal se prueba desde [la página de AURUM](http://127.0.0.1:8773/). Esta versión reúne la carta y la bolsa con la revisión, confirmación y seguimiento del pedido, sin cobros ni conexiones externas. El recorrido anterior del pase se conserva como referencia y no es la entrada principal.
+**Wallet está en pausa.** El recorrido principal se prueba desde [la página de Santevani](http://127.0.0.1:8773/). Esta versión reúne la carta y la bolsa con la revisión, confirmación y seguimiento del pedido, sin cobros ni conexiones externas. El recorrido anterior del pase se conserva como referencia y no es la entrada principal.
 
 Abre la demo desde esa dirección local. La vista previa del archivo `experiencia.html` no dispone de la API de pedidos: ahora muestra **Abrir la experiencia local** para llevarte a la revisión que funciona. El servidor debe estar encendido.
 
@@ -54,7 +54,7 @@ Escanear antes de Listo muestra **El pedido aún no está listo** sin registrar 
 
 Si se detuvo el servidor, ejecuta `./iniciar-recorrido.sh` en la carpeta de la demo. Usa `.runtime-recorrido` como base separada; puedes cambiar el puerto con `./iniciar-recorrido.sh 8773`. Esta vista incluye una sesión simulada de mostrador y solo escucha en el equipo local.
 
-La composición del pase usa la referencia granate, verde botella, toldo y sello dorado, con los datos vivos del pedido. Es una vista web para revisar el recorrido y el diseño. La plantilla de emisión incluye imágenes a 1×, 2× y 3×, estilo Poster Generic y alternativa Generic; Apple decide la distribución nativa según la versión de iOS. La instalación real en Wallet, sus actualizaciones y las notificaciones siguen pendientes del certificado de AURUM y una prueba en iPhone. [Diseño de pases de Apple](https://developer.apple.com/documentation/walletpasses/creating-a-poster-generic-pass).
+La composición del pase usa la referencia granate, verde botella, toldo y sello dorado, con los datos vivos del pedido. Es una vista web para revisar el recorrido y el diseño. La plantilla de emisión incluye imágenes a 1×, 2× y 3×, estilo Poster Generic y alternativa Generic; Apple decide la distribución nativa según la versión de iOS. La instalación real en Wallet, sus actualizaciones y las notificaciones siguen pendientes del certificado de Santevani y una prueba en iPhone. [Diseño de pases de Apple](https://developer.apple.com/documentation/walletpasses/creating-a-poster-generic-pass).
 
 Verificación del 5 de noviembre: recorrido en navegador, vista de teléfono de 390 px sin desbordes, QR generado y leído, aviso de Listo, detalle de horas y entrega. Pruebas locales con base temporal: QR desconocido, ilegible y prematuro, permisos de mostrador, reintentos concurrentes y conservación de horas. Se verificó además la integridad y firma del paquete con certificados de ensayo; esto no acredita instalación en Apple Wallet. La cámara física queda pendiente de probar.
 
@@ -82,9 +82,9 @@ Al tocar **Listo**, el servidor registra la hora y prepara una única solicitud 
 
 La notificación en la pantalla bloqueada del iPhone sigue pendiente. Además de la cuenta y el certificado de Apple, hay que conectar el servicio de registro y actualización de pases y el envío por APNs. El emisor actual prepara el campo `changeMessage` cuando el pedido está listo. Las solicitudes locales quedan en `wallet_ready_notices` con estado `pending_activation`. Cancelar o entregar el pedido las deja en `superseded` para evitar avisos atrasados. Una descarga nueva del pase refleja el estado actual. El pase ya guardado necesita el servicio de actualizaciones para cambiar automáticamente.
 
-La emisión está implementada y pendiente del certificado de AURUM. Antes de habilitarla, verificar el Pass Type ID, Team ID, certificado de firma, clave privada y certificado intermedio WWDR de Apple. Instalar una prueba en un iPhone y recorrer pedido, guardado, escaneo y repetición. Los certificados de ensayo locales no acreditan compatibilidad con Apple Wallet.
+La emisión está implementada y pendiente del certificado de Santevani. Antes de habilitarla, verificar el Pass Type ID, Team ID, certificado de firma, clave privada y certificado intermedio WWDR de Apple. Instalar una prueba en un iPhone y recorrer pedido, guardado, escaneo y repetición. Los certificados de ensayo locales no acreditan compatibilidad con Apple Wallet.
 
-Configura `AURUM_WALLET_CONFIG` con la ruta de un JSON privado, fuera de la carpeta de la web. Debe contener `pass_type_identifier`, `team_identifier`, `certificate`, `private_key` y `wwdr_certificate`. Las rutas de archivos PEM se resuelven desde ese JSON. Si la clave está cifrada, añadir `password_file` con la ruta del archivo privado de contraseña. La configuración y los certificados se validan al arrancar. El botón de Wallet se ofrece al tener el emisor configurado. Requiere autorización para configurar el emisor de AURUM y publicar una prueba privada accesible desde el iPhone.
+Configura `AURUM_WALLET_CONFIG` con la ruta de un JSON privado, fuera de la carpeta de la web. Debe contener `pass_type_identifier`, `team_identifier`, `certificate`, `private_key` y `wwdr_certificate`. Las rutas de archivos PEM se resuelven desde ese JSON. Si la clave está cifrada, añadir `password_file` con la ruta del archivo privado de contraseña. La configuración y los certificados se validan al arrancar. El botón de Wallet se ofrece al tener el emisor configurado. Requiere autorización para configurar el emisor de Santevani y publicar una prueba privada accesible desde el iPhone.
 
 ## Sustituir las fotos
 

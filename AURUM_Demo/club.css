@@ -104,7 +104,7 @@ body .collection.collection-all-visible .slider-progress,body .collection.collec
 .returning-feedback-options .returning-feedback-skip { border-color:transparent; color:#cfc6b6; text-decoration:underline; text-underline-offset:4px; }
 .returning-feedback-options button:focus-visible { outline:2px solid #d4ba94; outline-offset:2px; }
 
-/* Pase de AURUM CLUB tal como se verá en Wallet (vista de ejemplo, ritual-5) */
+/* Pase de SANTEVANI CLUB tal como se verá en Wallet (vista de ejemplo, ritual-5) */
 .club-pass { position:relative; justify-self:end; width:100%; max-width:340px; margin:0; padding-top:58px; }
 .club-pass-notice { position:absolute; top:0; left:14px; right:14px; z-index:2; display:grid; grid-template-columns:34px 1fr; gap:10px; align-items:center;
   padding:10px 12px; border:1px solid rgba(242,238,230,.16); border-radius:16px; background:rgba(36,33,30,.82);

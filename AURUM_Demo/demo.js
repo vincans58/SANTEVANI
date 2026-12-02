@@ -130,7 +130,7 @@ if ($('register')) {
       : order.delivered_at !== null ? 'PEDIDO ENTREGADO' : 'PEDIDO RECIBIDO';
     $('pass-item').textContent = `${pickupQuantity} × ${order.bebida}`;
     $('pass-instruction').textContent = order.delivered_at !== null
-      ? 'Gracias por compartir este momento con AURUM.' : 'Muestra este QR al recoger.';
+      ? 'Gracias por compartir este momento con Santevani.' : 'Muestra este QR al recoger.';
     $('pass-detail-reference').textContent = reference;
     $('pass-detail-item').textContent = `${pickupQuantity} × ${order.bebida}`;
     $('pass-detail-total').textContent = result.total == null ? 'Pedido simulado' : money.format(result.total / 100);

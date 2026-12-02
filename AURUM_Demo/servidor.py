@@ -1246,5 +1246,5 @@ if __name__ == '__main__':
             sys.exit(str(exc))
     with ThreadingHTTPServer((configuracion.BIND, PORT), partial(Handler, directory=ROOT)) as server:
         entry='/' if SHOP else '/pedido.html'
-        print(f'AURUM · {ORIGIN}{entry} · {ORIGIN}/panel.html', flush=True)
+        print(f'Santevani · {ORIGIN}{entry} · {ORIGIN}/panel.html', flush=True)
         server.serve_forever()

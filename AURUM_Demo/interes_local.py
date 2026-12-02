@@ -1,6 +1,6 @@
 """Invitaciones y consultas de prueba. Sin correo, reservas ni membresías.
 
-Al unirse al Club o a la lista de apertura, la persona acepta recibir emails de AURUM.
+Al unirse al Club o a la lista de apertura, la persona acepta recibir emails de Santevani.
 Si cambia la redacción de ese aviso en la página, sube EMAIL_CONSENT_VERSION.
 """
 EMAIL_CONSENT_VERSION = 'email-novedades-v1'

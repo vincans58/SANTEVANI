@@ -108,7 +108,7 @@
  #customer-confirm { position:fixed; z-index:5; left:16px; bottom:max(12px,env(safe-area-inset-bottom)); width:calc(100% - 32px); min-height:52px; margin:0; box-shadow:0 0 0 8px #f2eee6e8,0 -8px 22px #f2eee6; }
 }
 
-/* La confirmación funciona como un comprobante de AURUM, con su código de retiro. */
+/* La confirmación funciona como un comprobante de SANTEVANI, con su código de retiro. */
 .customer-header-tools { display:flex; align-items:center; gap:22px; }
 .customer-header-tools>a { color:inherit; font-size:12px; text-decoration:none; min-height:44px; display:inline-flex; align-items:center; }
 .receipt-heading { padding-bottom:25px; border-bottom:1px solid #cdbca4; max-width:none; margin-bottom:30px; }

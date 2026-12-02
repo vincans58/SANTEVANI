@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id), inbox=$('interest-inbox');
-  const labels={club:'Interés en AURUM CLUB',consulta:'Consulta de evento',espera:'Apertura del Coffee Cart'};
+  const labels={club:'Interés en Santevani CLUB',consulta:'Consulta de evento',espera:'Apertura del Coffee Cart'};
   const events={social:'Celebración privada',boda:'Boda',empresa:'Evento de empresa',otro:'Otro'};
   let enabled=false,loading=false;
   function paragraph(parent,text,css){const p=document.createElement('p');p.textContent=text;if(css)p.className=css;parent.append(p);}

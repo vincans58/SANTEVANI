@@ -3,9 +3,9 @@
 const $=id=>document.getElementById(id);
 // Menú de lanzamiento V4. «products» son las tarjetas; «skus» son las combinaciones que se cobran
 // (versión y tamaño), con la misma clave que usa el servidor.
-const products={mont:{name:'Mont Blanc',index:'SIGNATURE Nº 01',flavor:'Espresso · chocolate oscuro · crema AURUM',img:'assets/foto-mont-blanc.jpg'},
+const products={mont:{name:'Mont Blanc',index:'SIGNATURE Nº 01',flavor:'Espresso · chocolate oscuro · crema Santevani',img:'assets/foto-mont-blanc.jpg'},
  saffron:{name:'Saffron Latte',index:'SIGNATURE Nº 02',flavor:'Espresso · azafrán natural · miel de azahar · leche',img:'assets/foto-saffron-latte.jpg'},
- einsp:{name:'Einspanner',index:'SIGNATURE Nº 03',flavor:'Espresso · café frío · crema AURUM',img:'assets/foto-einspanner.jpg'},
+ einsp:{name:'Einspanner',index:'SIGNATURE Nº 03',flavor:'Espresso · café frío · crema Santevani',img:'assets/foto-einspanner.jpg'},
  chai:{name:'Masala Chai',index:'THE OTHER RITUAL',flavor:'Dos interpretaciones de nuestro chai especiado.',img:'assets/foto-masala-chai.jpg',versions:[['mex','Mexican'],['coco','Coconut']],sizes:['12','16']},
  latte:{name:'Iced Latte',index:'COFFEE',flavor:'Espresso · leche',img:'assets/foto-iced-latte.jpg',sizes:['12','16']},
  americano:{name:'Americano',index:'COFFEE',flavor:'Espresso · agua',img:'assets/foto-americano.jpg'}};
@@ -214,7 +214,7 @@ if(location.hash==='#bolsa')openBag();
      return {name:itemLabels[id]||row.querySelector('h3')?.textContent||'Bebida',qty:row.querySelector('output')?.textContent||'1'};
    });
    if(!items.length){status.textContent='Primero elige una bebida.';return;}
-   const text='AURUM — selección de bebidas (vista previa)\n'+items.map(x=>`${parseInt(x.qty,10)} × ${x.name}`).join('\n')+'\nNo es un pedido ni una reserva.';
+   const text='SANTEVANI — selección de bebidas (vista previa)\n'+items.map(x=>`${parseInt(x.qty,10)} × ${x.name}`).join('\n')+'\nNo es un pedido ni una reserva.';
    try{
      if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
      else{

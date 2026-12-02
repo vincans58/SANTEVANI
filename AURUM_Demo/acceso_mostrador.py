@@ -25,7 +25,7 @@ SETUP_SECONDS = 10 * 60                # el código QR de configuración vence e
 WINDOW = 15 * 60                       # ventana para contar intentos fallidos
 MAX_PER_ADDRESS, MAX_TOTAL = 5, 25     # intentos fallidos permitidos en esa ventana
 PASSWORD_MIN = 12
-ISSUER = 'AURUM Mostrador'
+ISSUER = 'Santevani Mostrador'
 
 
 class AccessError(Exception):
@@ -126,7 +126,7 @@ def prepare(conn, owner_key, given, address):
     conn.execute('INSERT OR REPLACE INTO counter_setup(id, totp_secret, expires_at) VALUES (1, ?, ?)',
                  (_fernet(owner_key).encrypt(secret), now + SETUP_SECONDS))
     text = base64.b32encode(secret).decode().rstrip('=')
-    uri = f'otpauth://totp/{ISSUER.replace(" ", "%20")}:AURUM?secret={text}&issuer={ISSUER.replace(" ", "%20")}&digits=6&period=30'
+    uri = f'otpauth://totp/{ISSUER.replace(" ", "%20")}:SANTEVANI?secret={text}&issuer={ISSUER.replace(" ", "%20")}&digits=6&period=30'
     return {'secreto': ' '.join(text[i:i + 4] for i in range(0, len(text), 4)), 'enlace': uri}
 
 
